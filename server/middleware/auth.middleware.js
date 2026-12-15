@@ -90,6 +90,7 @@ function auditMutation(modulePrefix = "RoPA") {
           body.processor_id ||
           body.third_party_id ||
           body.safeguard_id ||
+          body.lineage_id ||
           body.notice_id ||
           body.consent_id ||
           body.request_id ||
@@ -116,6 +117,7 @@ function auditMutation(modulePrefix = "RoPA") {
           body.processor_name ||
           body.nominee_name ||
           body.safeguard_title ||
+          body.responsible_role ||
           body.client_name ||
           body.title ||
           body.notice_title ||

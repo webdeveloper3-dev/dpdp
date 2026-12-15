@@ -170,6 +170,8 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
   const [entityFilter, setEntityFilter] = useState("ALL");
   const [companyFilter, setCompanyFilter] = useState("ALL");
   const [flowFilter, setFlowFilter] = useState("all");
+  const [traceItemId, setTraceItemId] = useState("NONE");
+  const [lineageHops, setLineageHops] = useState([]);
   const [pulseEnabled, setPulseEnabled] = useState(true);
 
   const [positions, setPositions] = useState(() => ({ ...INITIAL_POSITIONS }));
@@ -204,7 +206,8 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
         ["tpd", `${API_BASE}/dpdp/ropa/third-party?${q}`],
         ["saf", `${API_BASE}/dpdp/ropa/security-safeguard?${q}`],
         ["dsr", `${API_BASE}/dpdp/dsr/list?${q}`],
-        ["brc", `${API_BASE}/dpdp/breach/list?${q}`]
+        ["brc", `${API_BASE}/dpdp/breach/list?${q}`],
+        ["lin", `${API_BASE}/dpdp/ropa/lineage?${q}`]
       ];
       const results = await Promise.all(
         endpoints.map(([key, url]) =>
@@ -216,7 +219,11 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
       );
       const next = {};
       results.forEach(([k, arr]) => {
-        next[k] = arr;
+        if (k === "lin") {
+          setLineageHops(arr);
+        } else {
+          next[k] = arr;
+        }
       });
       setData(next);
     } finally {
@@ -490,6 +497,62 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
   const selectedNode = NODE_DEFS.find((n) => n.id === selectedNodeId) || null;
   const selectedItems = selectedNode ? scopedData[selectedNode.id] || [] : [];
 
+  const tracedHops = useMemo(() => {
+    if (traceItemId === "NONE") return [];
+    const cat = data.cat.find((c) => c.item_id === traceItemId);
+    const procIds = String(cat?.process_id || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s && s !== "UNASSIGNED");
+
+    const autoDepts = [];
+    const seen = new Set();
+    procIds.forEach((pid) => {
+      const proc = data.pro.find((p) => p.process_id === pid);
+      if (!proc) return;
+      if (allowedEntityIds && proc.entity_id && !allowedEntityIds.has(proc.entity_id)) return;
+      if (entityFilter !== "ALL" && proc.entity_id && proc.entity_id !== entityFilter) return;
+      if (companyFilter !== "ALL" && proc.company_id && proc.company_id !== companyFilter) return;
+      const depId = proc.department_id || "DEP-01";
+      if (!seen.has(depId)) {
+        seen.add(depId);
+        autoDepts.push({ depId, procId: pid });
+      }
+    });
+
+    const saved = lineageHops.filter((h) => h.item_id === traceItemId);
+    const result = autoDepts.map((entry, idx) => {
+      const match = saved.find((h) => h.to_dept_id === entry.depId);
+      if (match) return match;
+      const deptObj = data.dep.find((d) => d.department_id === entry.depId);
+      return {
+        lineage_id: `auto-${entry.depId}`,
+        item_id: traceItemId,
+        stage_order: idx + 1,
+        from_dept_id: idx === 0 ? "ORIGIN" : autoDepts[idx - 1].depId,
+        to_dept_id: entry.depId,
+        responsible_role: deptObj?.department_head_name || "Department Staff",
+        can_create: idx === 0 ? 1 : 0,
+        can_read: 1,
+        can_update: idx === 0 ? 1 : 0,
+        can_delete: 0,
+        masking_level: idx === 0 ? "UNMASKED" : "MASKED"
+      };
+    });
+
+    saved.forEach((h) => {
+      if (!seen.has(h.to_dept_id)) result.push(h);
+    });
+
+    return result.sort((a, b) => (Number(a.stage_order) || 0) - (Number(b.stage_order) || 0));
+  }, [lineageHops, traceItemId, data.cat, data.pro, data.dep, allowedEntityIds, entityFilter, companyFilter]);
+
+  const deptNameById = (id) => {
+    if (!id || id === "ORIGIN") return "Origin / Intake";
+    const d = data.dep.find((x) => x.department_id === id);
+    return d ? `${d.department_id} — ${d.department_name}` : id;
+  };
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -568,6 +631,20 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <select
+            value={traceItemId}
+            onChange={(e) => setTraceItemId(e.target.value)}
+            className="h-7 px-2 rounded-sm bg-canvas border border-hairline text-xs text-ink-primary outline-none focus:border-brand max-w-[220px]"
+            title="Trace a single PII field across departments"
+          >
+            <option value="NONE">Trace Single PII Field...</option>
+            {scopedData.cat.map((c) => (
+              <option key={c.item_id} value={c.item_id}>
+                {c.item_id} — {String(c.data_element_name || "").replace(/\s*\[.*?\]\s*$/, "")}
+              </option>
+            ))}
+          </select>
+
           <button
             type="button"
             onClick={() => setPulseEnabled((p) => !p)}
@@ -637,6 +714,83 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
           </React.Fragment>
         ))}
       </div>
+
+      {/* Single PII Field End-to-End Cross-Department Lineage Track */}
+      {traceItemId !== "NONE" && (
+        <div className="bg-surface border border-hairline border-l-4 border-l-brand rounded p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-ink-primary">
+                End-to-End Trace for {traceItemId}
+              </h3>
+              <p className="text-xs text-ink-muted">
+                Department-by-department handoffs, added fields, external/non-campus users, and CRUD permissions.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {onNavigateTab && (
+                <Button variant="secondary" size="xs" onClick={() => onNavigateTab("gov-data")}>
+                  <span>Manage Lineage</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+              )}
+              <Button variant="ghost" size="xs" onClick={() => setTraceItemId("NONE")}>
+                <X className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+          </div>
+
+          {tracedHops.length === 0 ? (
+            <div className="p-3 rounded-sm bg-canvas border border-dashed border-hairline text-xs text-ink-muted">
+              No cross-department hops defined yet for {traceItemId}. Open <strong>2. Data &amp; Storage → Cross-Dept Lineage</strong> to map its stages.
+            </div>
+          ) : (
+            <div className="flex items-stretch gap-3 overflow-x-auto pb-1">
+              {tracedHops.map((h, idx) => (
+                <React.Fragment key={h.lineage_id}>
+                  <div className="min-w-[260px] max-w-[300px] flex-shrink-0 bg-canvas border border-hairline rounded p-3 space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <Badge variant="accent">Stage {h.stage_order}</Badge>
+                      <Badge variant="neutral">{h.masking_level || "UNMASKED"}</Badge>
+                    </div>
+                    <div>
+                      <div className="font-semibold text-ink-primary">{deptNameById(h.to_dept_id)}</div>
+                      <div className="text-[11px] text-ink-muted">From: {deptNameById(h.from_dept_id)}</div>
+                    </div>
+                    {h.extra_fields && (
+                      <div className="text-[11px] text-ink-secondary">
+                        <strong>Added/Used:</strong> {h.extra_fields}
+                      </div>
+                    )}
+                    {Boolean(h.allows_external_users) && (
+                      <div className="text-[11px] text-[#8A4B08] dark:text-amber-300 font-medium">
+                        + External Users: {h.external_user_types || "Allowed"}
+                      </div>
+                    )}
+                    <div className="pt-1.5 border-t border-hairline text-[11px] space-y-1">
+                      <div>
+                        <span className="text-ink-muted">Owner: </span>
+                        <span className="font-semibold text-ink-primary">{h.responsible_role || "—"}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        <Badge variant={h.can_create ? "success" : "neutral"}>Add {h.can_create ? "✓" : "✗"}</Badge>
+                        <Badge variant={h.can_read ? "success" : "neutral"}>View {h.can_read ? "✓" : "✗"}</Badge>
+                        <Badge variant={h.can_update ? "success" : "neutral"}>Edit {h.can_update ? "✓" : "✗"}</Badge>
+                        <Badge variant={h.can_delete ? "danger" : "neutral"}>Del {h.can_delete ? "✓" : "✗"}</Badge>
+                      </div>
+                    </div>
+                  </div>
+                  {idx < tracedHops.length - 1 && (
+                    <div className="flex items-center text-brand flex-shrink-0">
+                      <ArrowRight className="w-4 h-4" />
+                    </div>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Main Interactive Canvas + Node Inspector */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
@@ -708,7 +862,63 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
                   !activeFocusId ||
                   edge.from === activeFocusId ||
                   edge.to === activeFocusId;
-                return (
+                const tracedHops = useMemo(() => {
+    if (traceItemId === "NONE") return [];
+    const cat = data.cat.find((c) => c.item_id === traceItemId);
+    const procIds = String(cat?.process_id || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s && s !== "UNASSIGNED");
+
+    const autoDepts = [];
+    const seen = new Set();
+    procIds.forEach((pid) => {
+      const proc = data.pro.find((p) => p.process_id === pid);
+      if (!proc) return;
+      if (allowedEntityIds && proc.entity_id && !allowedEntityIds.has(proc.entity_id)) return;
+      if (entityFilter !== "ALL" && proc.entity_id && proc.entity_id !== entityFilter) return;
+      if (companyFilter !== "ALL" && proc.company_id && proc.company_id !== companyFilter) return;
+      const depId = proc.department_id || "DEP-01";
+      if (!seen.has(depId)) {
+        seen.add(depId);
+        autoDepts.push({ depId, procId: pid });
+      }
+    });
+
+    const saved = lineageHops.filter((h) => h.item_id === traceItemId);
+    const result = autoDepts.map((entry, idx) => {
+      const match = saved.find((h) => h.to_dept_id === entry.depId);
+      if (match) return match;
+      const deptObj = data.dep.find((d) => d.department_id === entry.depId);
+      return {
+        lineage_id: `auto-${entry.depId}`,
+        item_id: traceItemId,
+        stage_order: idx + 1,
+        from_dept_id: idx === 0 ? "ORIGIN" : autoDepts[idx - 1].depId,
+        to_dept_id: entry.depId,
+        responsible_role: deptObj?.department_head_name || "Department Staff",
+        can_create: idx === 0 ? 1 : 0,
+        can_read: 1,
+        can_update: idx === 0 ? 1 : 0,
+        can_delete: 0,
+        masking_level: idx === 0 ? "UNMASKED" : "MASKED"
+      };
+    });
+
+    saved.forEach((h) => {
+      if (!seen.has(h.to_dept_id)) result.push(h);
+    });
+
+    return result.sort((a, b) => (Number(a.stage_order) || 0) - (Number(b.stage_order) || 0));
+  }, [lineageHops, traceItemId, data.cat, data.pro, data.dep, allowedEntityIds, entityFilter, companyFilter]);
+
+  const deptNameById = (id) => {
+    if (!id || id === "ORIGIN") return "Origin / Intake";
+    const d = data.dep.find((x) => x.department_id === id);
+    return d ? `${d.department_id} — ${d.department_name}` : id;
+  };
+
+  return (
                   <g key={edge.id} style={{ opacity: isHighlighted ? 1 : 0.2 }}>
                     <path
                       id={edge.id}
@@ -762,7 +972,63 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
               const isSelected = selectedNodeId === node.id;
               const isDimmed = connectedNodeIds && !connectedNodeIds.has(node.id);
 
-              return (
+              const tracedHops = useMemo(() => {
+    if (traceItemId === "NONE") return [];
+    const cat = data.cat.find((c) => c.item_id === traceItemId);
+    const procIds = String(cat?.process_id || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s && s !== "UNASSIGNED");
+
+    const autoDepts = [];
+    const seen = new Set();
+    procIds.forEach((pid) => {
+      const proc = data.pro.find((p) => p.process_id === pid);
+      if (!proc) return;
+      if (allowedEntityIds && proc.entity_id && !allowedEntityIds.has(proc.entity_id)) return;
+      if (entityFilter !== "ALL" && proc.entity_id && proc.entity_id !== entityFilter) return;
+      if (companyFilter !== "ALL" && proc.company_id && proc.company_id !== companyFilter) return;
+      const depId = proc.department_id || "DEP-01";
+      if (!seen.has(depId)) {
+        seen.add(depId);
+        autoDepts.push({ depId, procId: pid });
+      }
+    });
+
+    const saved = lineageHops.filter((h) => h.item_id === traceItemId);
+    const result = autoDepts.map((entry, idx) => {
+      const match = saved.find((h) => h.to_dept_id === entry.depId);
+      if (match) return match;
+      const deptObj = data.dep.find((d) => d.department_id === entry.depId);
+      return {
+        lineage_id: `auto-${entry.depId}`,
+        item_id: traceItemId,
+        stage_order: idx + 1,
+        from_dept_id: idx === 0 ? "ORIGIN" : autoDepts[idx - 1].depId,
+        to_dept_id: entry.depId,
+        responsible_role: deptObj?.department_head_name || "Department Staff",
+        can_create: idx === 0 ? 1 : 0,
+        can_read: 1,
+        can_update: idx === 0 ? 1 : 0,
+        can_delete: 0,
+        masking_level: idx === 0 ? "UNMASKED" : "MASKED"
+      };
+    });
+
+    saved.forEach((h) => {
+      if (!seen.has(h.to_dept_id)) result.push(h);
+    });
+
+    return result.sort((a, b) => (Number(a.stage_order) || 0) - (Number(b.stage_order) || 0));
+  }, [lineageHops, traceItemId, data.cat, data.pro, data.dep, allowedEntityIds, entityFilter, companyFilter]);
+
+  const deptNameById = (id) => {
+    if (!id || id === "ORIGIN") return "Origin / Intake";
+    const d = data.dep.find((x) => x.department_id === id);
+    return d ? `${d.department_id} — ${d.department_name}` : id;
+  };
+
+  return (
                 <div
                   key={node.id}
                   onPointerDown={(e) => handleNodePointerDown(e, node.id)}

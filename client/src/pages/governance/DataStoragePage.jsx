@@ -5,6 +5,7 @@ import Button from "../../components/ui/Button";
 import Form02Catalog from "../../components/governance/Form02Catalog";
 import Form03Apps from "../../components/governance/Form03Apps";
 import Form04Storage from "../../components/governance/Form04Storage";
+import FormLineage from "../../components/governance/FormLineage";
 import ScopeSelector from "../../components/governance/ScopeSelector";
 
 export default function DataStoragePage({
@@ -50,7 +51,8 @@ export default function DataStoragePage({
         {[
           { id: "02", label: `PII Fields (${counts.form02_catalog ?? 0})` },
           { id: "03", label: `Applications (${counts.form03_applications ?? 0})` },
-          { id: "04", label: `Databases & Storage (${counts.form04_storageLocations ?? 0})` }
+          { id: "04", label: `Databases & Storage (${counts.form04_storageLocations ?? 0})` },
+          { id: "lineage", label: "Cross-Dept Lineage" }
         ].map((t) => (
           <button
             key={t.id}
@@ -69,6 +71,7 @@ export default function DataStoragePage({
         {subTab === "02" && <Form02Catalog tenantId={tenantId} scopeEntity={scopeEntity} scopeCompany={scopeCompany} />}
         {subTab === "03" && <Form03Apps tenantId={tenantId} scopeEntity={scopeEntity} scopeCompany={scopeCompany} />}
         {subTab === "04" && <Form04Storage tenantId={tenantId} scopeEntity={scopeEntity} scopeCompany={scopeCompany} />}
+        {subTab === "lineage" && <FormLineage tenantId={tenantId} scopeEntity={scopeEntity} scopeCompany={scopeCompany} />}
       </div>
     </div>
   );

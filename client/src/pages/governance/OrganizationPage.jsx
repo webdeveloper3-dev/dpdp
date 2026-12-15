@@ -100,7 +100,15 @@ export default function OrganizationPage({ tenantId, currentUser, orgRouteState,
         activeCustomStep={orgLevel}
         onSelectCustomStep={setOrgLevel}
         action={
-          <Button size="sm" onClick={onNext}>
+          <Button
+            size="sm"
+            onClick={() =>
+              onNext?.({
+                entityId: orgContext.ent?.entity_id || orgRouteState?.orgEnt || "ALL",
+                companyId: orgContext.cmp?.company_id || orgRouteState?.orgCmp || "ALL"
+              })
+            }
+          >
             <span>Next: Data &amp; Storage</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Button>

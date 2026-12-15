@@ -20,10 +20,13 @@ function getActiveScopeKey(scopeOverride) {
 export const MASTER_CATEGORIES = [
   { key: "entityTypes", label: "Entity Types", formRef: "Form 01" },
   { key: "riskLevels", label: "Risk / Sensitivity Levels", formRef: "Form 01 & 02" },
+  { key: "fieldTypes", label: "PII Field / Input Types", formRef: "Form 02" },
+  { key: "requirementLevels", label: "Field Requirement (Req / Opt)", formRef: "Form 02" },
   { key: "storageControls", label: "Storage Controls", formRef: "Form 02" },
   { key: "systemTypes", label: "Application / System Types", formRef: "Form 03" },
   { key: "storageMediums", label: "Storage Medium Types", formRef: "Form 04" },
   { key: "encryptionMethods", label: "Encryption Methods", formRef: "Form 04" },
+  { key: "intakeModes", label: "Collection Intake Modes", formRef: "Form 05" },
   { key: "channelMediums", label: "Collection Channel Mediums", formRef: "Form 05" },
   { key: "lawfulBases", label: "Lawful Bases (Sec 6 & 7)", formRef: "Form 07" },
   { key: "disposalActions", label: "Disposal Mechanisms", formRef: "Form 08" },
@@ -45,6 +48,20 @@ export const DEFAULT_MASTERS = {
     { value: "HIGH", label: "HIGH (Phone, Address, Salary)" },
     { value: "MEDIUM", label: "MEDIUM (Email, IP, Logs)" },
     { value: "LOW", label: "LOW (Public attributes)" }
+  ],
+  fieldTypes: [
+    { value: "TEXT", label: "Text (Name / Address / Notes)" },
+    { value: "DATE", label: "Date / Birthdate" },
+    { value: "PHONE", label: "Phone / Mobile Number" },
+    { value: "EMAIL", label: "Email Address" },
+    { value: "NUMBER", label: "ID / Number (Aadhaar / PAN / Roll No)" },
+    { value: "FILE", label: "File / Document Upload (PDF / Image)" },
+    { value: "PHOTO", label: "Photograph / Selfie Upload" },
+    { value: "SELECT", label: "Dropdown / Category Select" }
+  ],
+  requirementLevels: [
+    { value: "Required", label: "Required (Mandatory)" },
+    { value: "Optional", label: "Optional" }
   ],
   storageControls: [
     { value: "ENCRYPTED_TEXT", label: "ENCRYPTED_TEXT (AES-256-GCM)" },
@@ -71,12 +88,23 @@ export const DEFAULT_MASTERS = {
     { value: "Physical Biometric Lock", label: "Physical Biometric Lock" },
     { value: "NONE", label: "NONE" }
   ],
+  intakeModes: [
+    { value: "DIGITAL", label: "Digital Only (Web / App / Email / API)" },
+    { value: "PHYSICAL", label: "Physical Only (Paper / Counter / Register)" },
+    { value: "PHYSICAL_TO_DIGITAL", label: "Physical → Digital (Scanned / Entered in ERP)" },
+    { value: "DIGITAL_TO_PHYSICAL", label: "Digital → Physical (Printed Card / Receipt)" },
+    { value: "HYBRID", label: "Hybrid (Both Physical & Digital)" }
+  ],
   channelMediums: [
-    { value: "Web Signup Modal", label: "Web Signup Modal" },
-    { value: "Android Mobile App", label: "Android Mobile App" },
-    { value: "iOS Mobile App", label: "iOS Mobile App" },
-    { value: "In-Store POS Desk", label: "In-Store POS Desk" },
-    { value: "Physical Intake Form", label: "Physical Intake Form" }
+    { value: "Web Portal / Online Form", label: "Digital — Web Portal / Online Form" },
+    { value: "Mobile App (Android / iOS)", label: "Digital — Mobile App (Android / iOS)" },
+    { value: "Email / WhatsApp / SMS", label: "Digital — Email / WhatsApp / SMS" },
+    { value: "Biometric / QR / Kiosk", label: "Digital — Biometric / QR / Kiosk" },
+    { value: "Paper Admission / Intake Form", label: "Physical — Paper Admission / Intake Form" },
+    { value: "Office Desk / Gate Register", label: "Physical — Office Desk / Gate Register" },
+    { value: "Paper Scanned & Entered into ERP", label: "Physical → Digital — Paper Scanned & Entered into ERP" },
+    { value: "ID Photocopy Scanned & Shredded", label: "Physical → Digital — ID Photocopy Scanned & Shredded" },
+    { value: "Printed ID Card / Receipt", label: "Digital → Physical — Printed ID Card / Receipt" }
   ],
   lawfulBases: [
     { value: "EXPLICIT_CONSENT", label: "EXPLICIT_CONSENT (Section 6)" },

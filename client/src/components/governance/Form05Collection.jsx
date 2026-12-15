@@ -11,13 +11,36 @@ import Badge from "../ui/Badge";
 import EmptyState from "../ui/EmptyState";
 import { Plus, Search, Pencil, Trash2, Database, AppWindow, HardDrive, FolderKanban, Users, Shield } from "lucide-react";
 
+function parseChannelMeta(raw = "") {
+  const m = String(raw).match(/^([A-Z_]+)\s*•\s*(.+)$/);
+  if (m) return { mode: m[1], channel: m[2].trim() };
+  const upper = String(raw).toUpperCase();
+  if (upper.includes("SCAN") || upper.includes("ENTERED")) return { mode: "PHYSICAL_TO_DIGITAL", channel: raw };
+  if (upper.includes("PAPER") || upper.includes("DESK") || upper.includes("PHYSICAL")) return { mode: "PHYSICAL", channel: raw };
+  return { mode: "DIGITAL", channel: raw || "Web Portal / Online Form" };
+}
+
+const MODE_LABELS = {
+  DIGITAL: { label: "Digital", variant: "accent" },
+  PHYSICAL: { label: "Physical", variant: "warning" },
+  PHYSICAL_TO_DIGITAL: { label: "Physical → Digital", variant: "success" },
+  DIGITAL_TO_PHYSICAL: { label: "Digital → Physical", variant: "neutral" },
+  HYBRID: { label: "Hybrid", variant: "accent" }
+};
+
 export default function Form05Detail({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
   const { addToast } = useToast();
   const [points, setPoints] = useState([]);
   const [search, setSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [newPoint, setNewPoint] = useState({ name: "", channel: "Web Signup Modal", notice: true, consent: "Unbundled Opt-In Checkbox" });
+  const [newPoint, setNewPoint] = useState({
+    name: "",
+    mode: "DIGITAL",
+    channel: getMasterOptions("channelMediums")[0]?.value || "Web Portal / Online Form",
+    notice: true,
+    consent: "Unbundled Opt-In Checkbox"
+  });
 
   const load = async () => {
     try {
@@ -30,15 +53,23 @@ export default function Form05Detail({ tenantId, scopeEntity = "ALL", scopeCompa
 
   const openCreate = () => {
     setEditingId(null);
-    setNewPoint({ name: "", channel: "Web Signup Modal", notice: true, consent: "Unbundled Opt-In Checkbox" });
+    setNewPoint({
+      name: "",
+      mode: getMasterOptions("intakeModes")[0]?.value || "DIGITAL",
+      channel: getMasterOptions("channelMediums")[0]?.value || "Web Portal / Online Form",
+      notice: true,
+      consent: "Unbundled Opt-In Checkbox"
+    });
     setDrawerOpen(true);
   };
 
   const startEdit = (p) => {
+    const parsed = parseChannelMeta(p.channel_type);
     setEditingId(p.point_id);
     setNewPoint({
       name: p.point_name || "",
-      channel: p.channel_type || "Web Signup Modal",
+      mode: parsed.mode,
+      channel: parsed.channel,
       notice: Boolean(p.is_notice_displayed),
       consent: p.consent_mechanism || "Unbundled Opt-In Checkbox"
     });
@@ -57,7 +88,7 @@ export default function Form05Detail({ tenantId, scopeEntity = "ALL", scopeCompa
           company_id: scopeCompany !== "ALL" ? scopeCompany : "CMP-01",
         point_id: pid,
         point_name: newPoint.name,
-        channel_type: newPoint.channel,
+        channel_type: `${newPoint.mode} • ${newPoint.channel}`,
         is_notice_displayed: newPoint.notice,
         consent_mechanism: newPoint.consent
       })
@@ -114,6 +145,7 @@ export default function Form05Detail({ tenantId, scopeEntity = "ALL", scopeCompa
               <tr>
                 <th className="py-3 px-4 font-semibold">Point ID</th>
                 <th className="py-3 px-4 font-semibold">Touchpoint Name</th>
+                <th className="py-3 px-4 font-semibold">Intake Mode</th>
                 <th className="py-3 px-4 font-semibold">Channel</th>
                 <th className="py-3 px-4 font-semibold">Notice (Sec 5)</th>
                 <th className="py-3 px-4 font-semibold">Consent Mechanism</th>
@@ -121,11 +153,15 @@ export default function Form05Detail({ tenantId, scopeEntity = "ALL", scopeCompa
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline">
-              {filtered.map(p => (
+              {filtered.map(p => {
+                const parsed = parseChannelMeta(p.channel_type);
+                const modeInfo = MODE_LABELS[parsed.mode] || MODE_LABELS.DIGITAL;
+                return (
                 <tr key={p.point_id} className="hover:bg-hover/70 transition-colors">
                   <td className="py-3 px-4 font-mono text-[12px] font-medium text-brand">{p.point_id}</td>
                   <td className="py-3 px-4 font-medium text-ink-primary">{p.point_name}</td>
-                  <td className="py-3 px-4 text-ink-secondary">{p.channel_type}</td>
+                  <td className="py-3 px-4"><Badge variant={modeInfo.variant}>{modeInfo.label}</Badge></td>
+                  <td className="py-3 px-4 text-xs text-ink-secondary">{parsed.channel}</td>
                   <td className="py-3 px-4">
                     <Badge variant={p.is_notice_displayed ? "success" : "danger"}>
                       {p.is_notice_displayed ? "Verified" : "Missing"}
@@ -134,16 +170,17 @@ export default function Form05Detail({ tenantId, scopeEntity = "ALL", scopeCompa
                   <td className="py-3 px-4 text-ink-secondary">{p.consent_mechanism || "Explicit Opt-In"}</td>
                   <td className="py-3 px-4 text-right">
                     <div className="inline-flex items-center gap-1">
-                      <button type="button" onClick={() => startEdit(p)} aria-label="Edit" className="p-1.5 rounded-md text-ink-muted hover:text-ink-primary hover:bg-subtle transition-colors">
+                      <button type="button" onClick={() => startEdit(p)} aria-label="Edit" className="p-1.5 rounded-sm text-ink-muted hover:text-ink-primary hover:bg-subtle transition-colors">
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
-                      <button type="button" onClick={() => handleDelete(p.point_id)} aria-label="Delete" className="p-1.5 rounded-md text-ink-muted hover:text-rose-600 hover:bg-rose-500/10 transition-colors">
+                      <button type="button" onClick={() => handleDelete(p.point_id)} aria-label="Delete" className="p-1.5 rounded-sm text-ink-muted hover:text-rose-600 hover:bg-rose-500/10 transition-colors">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -152,6 +189,9 @@ export default function Form05Detail({ tenantId, scopeEntity = "ALL", scopeCompa
       <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editingId ? `Edit Touchpoint (${editingId})` : "Add Collection Point"} subtitle="Form 05 • Collection Points">
         <form onSubmit={handleAdd} className="space-y-4">
           <Input label="Touchpoint Name *" required value={newPoint.name} onChange={e => setNewPoint({ ...newPoint, name: e.target.value })} placeholder="e.g. Student Admission Portal" />
+          <Select label="Intake / Conversion Mode" value={newPoint.mode} onChange={e => setNewPoint({ ...newPoint, mode: e.target.value })}>
+            {getMasterOptions("intakeModes").map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
+          </Select>
           <Select label="Channel Medium" value={newPoint.channel} onChange={e => setNewPoint({ ...newPoint, channel: e.target.value })}>
             {getMasterOptions("channelMediums").map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
           </Select>

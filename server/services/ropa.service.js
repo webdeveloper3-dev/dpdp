@@ -20,7 +20,8 @@ const FORMS_CONFIG = [
   { path: "access-matrix", table: "dpdp_access_matrix", idField: "matrix_id" },
   { path: "processor", table: "dpdp_data_processors", idField: "processor_id" },
   { path: "third-party", table: "dpdp_third_party_data", idField: "third_party_id" },
-  { path: "security-safeguard", table: "dpdp_security_safeguards", idField: "safeguard_id" }
+  { path: "security-safeguard", table: "dpdp_security_safeguards", idField: "safeguard_id" },
+  { path: "lineage", table: "dpdp_data_lineage", idField: "lineage_id" }
 ];
 
 class RopaService {

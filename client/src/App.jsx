@@ -343,7 +343,11 @@ export default function App() {
                 orgRouteState={orgRouteState}
                 onOrgRouteChange={setOrgRouteState}
                 onChanged={() => fetchRopa(selectedTenant)}
-                onNext={() => setActiveTab("gov-data")}
+                onNext={({ entityId, companyId } = {}) => {
+                  if (entityId) setScopeEntity(entityId);
+                  if (companyId) setScopeCompany(companyId);
+                  setActiveTab("gov-data");
+                }}
               />
             )}
 
@@ -408,7 +412,9 @@ export default function App() {
               />
             )}
 
-            {activeTab === "notices" && <NoticesPage tenantId={selectedTenant} client={currentClient} />}
+            {activeTab === "notices" && (
+              <NoticesPage tenantId={selectedTenant} client={currentClient} currentUser={authUser} />
+            )}
             {activeTab === "consent" && <ConsentSimulatorPage tenantId={selectedTenant} client={currentClient} />}
             {activeTab === "privacy" && <PrivacyCenterPage tenantId={selectedTenant} client={currentClient} />}
             {activeTab === "dsr" && <DsrGrievancesPage tenantId={selectedTenant} client={currentClient} />}

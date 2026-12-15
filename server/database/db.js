@@ -48,7 +48,8 @@ const TABLE_PKS = {
   dpdp_security_safeguards: ["tenant_id", "safeguard_id"],
   dpdp_users: ["user_id"],
   dpdp_audit_logs: ["log_id"],
-  dpdp_sessions: ["session_id"]
+  dpdp_sessions: ["session_id"],
+  dpdp_data_lineage: ["tenant_id", "lineage_id"]
 };
 
 // Initial in-memory table structures matching schema.sql
@@ -79,7 +80,8 @@ let tables = {
   dpdp_security_safeguards: [],
   dpdp_users: [],
   dpdp_audit_logs: [],
-  dpdp_sessions: []
+  dpdp_sessions: [],
+  dpdp_data_lineage: []
 };
 
 let autoInc = {
@@ -223,6 +225,33 @@ async function initMySQL() {
           revoked_at DATETIME NULL,
           revoked_by VARCHAR(64) NULL,
           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+
+      await conn.query(`
+        CREATE TABLE IF NOT EXISTS dpdp_data_lineage (
+          tenant_id VARCHAR(64) NOT NULL,
+          lineage_id VARCHAR(64) NOT NULL,
+          entity_id VARCHAR(64),
+          company_id VARCHAR(64),
+          item_id VARCHAR(64),
+          stage_order INT DEFAULT 1,
+          from_dept_id VARCHAR(64),
+          to_dept_id VARCHAR(64),
+          stage_action VARCHAR(64),
+          extra_fields TEXT,
+          allows_external_users TINYINT(1) DEFAULT 0,
+          external_user_types TEXT,
+          data_format VARCHAR(128),
+          responsible_role VARCHAR(128),
+          can_create TINYINT(1) DEFAULT 0,
+          can_read TINYINT(1) DEFAULT 1,
+          can_update TINYINT(1) DEFAULT 0,
+          can_delete TINYINT(1) DEFAULT 0,
+          masking_level VARCHAR(64),
+          remarks TEXT,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (tenant_id, lineage_id)
         )
       `);
 
