@@ -70,7 +70,7 @@ export default function Form11Detail({ tenantId, scopeEntity = "ALL", scopeCompa
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-hairline">
         <div>
           <h3 className="text-[15px] font-semibold text-ink-primary">Third-Party &amp; Nominee Register (Sec 14)</h3>
-          <p className="text-[12.5px] text-ink-muted">Emergency contacts, guardians, and nominees supplied by data principals.</p>
+          <p className="text-[12.5px] text-ink-muted">Live emergency contacts, guardians, and nominees submitted by Data Principals via <strong>Consent Management Portal → User Privacy Center</strong>.</p>
         </div>
         <div className="flex items-center gap-2.5">
           <div className="relative">

@@ -164,8 +164,9 @@ CREATE TABLE IF NOT EXISTS dpdp_collection_points (
     tenant_id VARCHAR(64) NOT NULL,
     point_id VARCHAR(32) NOT NULL,
     point_name VARCHAR(255) NOT NULL,
-    channel_type VARCHAR(50) NOT NULL, -- WEB_PORTAL, MOBILE_APP, REST_API, PHYSICAL_PAPER_FORM
+    channel_type VARCHAR(255) NOT NULL, -- DIGITAL • Web Portal, PHYSICAL • Paper Form, PHYSICAL_TO_DIGITAL • Scanned
     is_notice_displayed BOOLEAN DEFAULT TRUE,
+    consent_mechanism TEXT,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (tenant_id, point_id)

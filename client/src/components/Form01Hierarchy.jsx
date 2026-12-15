@@ -10,7 +10,8 @@ import {
   Plus,
   Search,
   Pencil,
-  Trash2
+  Trash2,
+  X
 } from "lucide-react";
 import { API_BASE } from "../config";
 import { getMasterOptions } from "../utils/masterStore";
@@ -78,6 +79,9 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
   const [proForm, setProForm] = useState({
     entityId: "", companyId: "", deptId: "", fnId: "", name: "", desc: "", frequency: "Daily", format: "Digital", involvesPii: "Yes", otherDepts: "", risk: "HIGH"
   });
+  const [depRows, setDepRows] = useState([{ name: "", head: "", handlesPii: "Yes" }]);
+  const [fnRows, setFnRows] = useState([{ name: "", remarks: "" }]);
+  const [proRows, setProRows] = useState([{ name: "", desc: "", risk: "HIGH", format: "Digital", frequency: "Daily", involvesPii: "Yes" }]);
 
   const loadAll = async () => {
     setLoading(true);
@@ -197,8 +201,10 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
       setCmpForm({ entityId: selEnt?.entity_id || entities[0]?.entity_id || "", name: "", cin: "", pan: "", locations: "", perm: 0, contract: 0, outsourced: 0 });
     } else if (level === "department") {
       setDepForm({ entityId: selEnt?.entity_id || "", companyId: selCmp?.company_id || "", name: "", head: "", email: "", staff: 0, locations: "", handlesPii: "Yes", vendors: "" });
+      setDepRows([{ name: "", head: "", handlesPii: "Yes" }]);
     } else if (level === "function") {
       setFnForm({ deptId: selDep?.department_id || "", name: "", exists: true, remarks: "" });
+      setFnRows([{ name: "", remarks: "" }]);
     } else if (level === "process") {
       setProForm({
         entityId: selEnt?.entity_id || "",
@@ -213,6 +219,14 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
         otherDepts: "",
         risk: "HIGH"
       });
+      setProRows([{
+        name: "",
+        desc: "",
+        risk: "HIGH",
+        format: getMasterOptions("processFormats")[0]?.value || "Digital",
+        frequency: getMasterOptions("processFrequencies")[0]?.value || "Daily",
+        involvesPii: "Yes"
+      }]);
     }
     setDrawerOpen(true);
   };
@@ -265,64 +279,147 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
         });
         addToast(`Company ${id} saved`, "success");
       } else if (level === "department") {
-        const id = editId || nextCode(depts, "department_id", "DEP-");
-        await fetch(`${API_BASE}/dpdp/ropa/department`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            tenant_id: tenantId,
-            department_id: id,
-            entity_id: depForm.entityId || selEnt?.entity_id,
-            company_id: depForm.companyId || selCmp?.company_id,
-            department_name: depForm.name,
-            department_head_name: depForm.head,
-            department_head_email: depForm.email,
-            staff_count: Number(depForm.staff) || 0,
-            locations: depForm.locations,
-            handles_personal_data: depForm.handlesPii,
-            uses_external_vendors: depForm.vendors
-          })
-        });
-        addToast(`Department ${id} saved`, "success");
+        if (editId) {
+          await fetch(`${API_BASE}/dpdp/ropa/department`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              tenant_id: tenantId,
+              department_id: editId,
+              entity_id: depForm.entityId || selEnt?.entity_id,
+              company_id: depForm.companyId || selCmp?.company_id,
+              department_name: depForm.name,
+              department_head_name: depForm.head,
+              department_head_email: depForm.email,
+              staff_count: Number(depForm.staff) || 0,
+              locations: depForm.locations,
+              handles_personal_data: depForm.handlesPii,
+              uses_external_vendors: depForm.vendors
+            })
+          });
+          addToast(`Department ${editId} saved`, "success");
+        } else {
+          const valid = depRows.filter((r) => r.name.trim());
+          let maxNum = depts.reduce((m, d) => {
+            const match = String(d.department_id || "").match(/DEP-(\d+)/);
+            return match ? Math.max(m, parseInt(match[1], 10)) : m;
+          }, 0);
+          for (const row of valid) {
+            const id = `DEP-${String(++maxNum).padStart(2, "0")}`;
+            await fetch(`${API_BASE}/dpdp/ropa/department`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                tenant_id: tenantId,
+                department_id: id,
+                entity_id: depForm.entityId || selEnt?.entity_id || "ENT-01",
+                company_id: depForm.companyId || selCmp?.company_id || "CMP-01",
+                department_name: row.name.trim(),
+                department_head_name: row.head.trim(),
+                department_head_email: "",
+                staff_count: 0,
+                locations: "",
+                handles_personal_data: row.handlesPii,
+                uses_external_vendors: ""
+              })
+            });
+          }
+          addToast(`Created ${valid.length} Department(s)`, "success");
+        }
       } else if (level === "function") {
-        const id = editId || nextCode(functions, "function_id", "FN-", 3);
-        await fetch(`${API_BASE}/dpdp/ropa/function`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            tenant_id: tenantId,
-            function_id: id,
-            entity_id: selEnt?.entity_id || "ENT-01",
-            company_id: selCmp?.company_id || "CMP-01",
-            department_id: fnForm.deptId || selDep?.department_id,
-            function_name: fnForm.name,
-            exists_flag: Boolean(fnForm.exists),
-            remarks: fnForm.remarks
-          })
-        });
-        addToast(`Function ${id} saved`, "success");
+        if (editId) {
+          await fetch(`${API_BASE}/dpdp/ropa/function`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              tenant_id: tenantId,
+              function_id: editId,
+              entity_id: selEnt?.entity_id || "ENT-01",
+              company_id: selCmp?.company_id || "CMP-01",
+              department_id: fnForm.deptId || selDep?.department_id,
+              function_name: fnForm.name,
+              exists_flag: Boolean(fnForm.exists),
+              remarks: fnForm.remarks
+            })
+          });
+          addToast(`Function ${editId} saved`, "success");
+        } else {
+          const valid = fnRows.filter((r) => r.name.trim());
+          let maxNum = functions.reduce((m, f) => {
+            const match = String(f.function_id || "").match(/FN-(\d+)/);
+            return match ? Math.max(m, parseInt(match[1], 10)) : m;
+          }, 0);
+          for (const row of valid) {
+            const id = `FN-${String(++maxNum).padStart(3, "0")}`;
+            await fetch(`${API_BASE}/dpdp/ropa/function`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                tenant_id: tenantId,
+                function_id: id,
+                entity_id: selEnt?.entity_id || "ENT-01",
+                company_id: selCmp?.company_id || "CMP-01",
+                department_id: fnForm.deptId || selDep?.department_id,
+                function_name: row.name.trim(),
+                exists_flag: true,
+                remarks: row.remarks.trim()
+              })
+            });
+          }
+          addToast(`Created ${valid.length} Function(s)`, "success");
+        }
       } else if (level === "process") {
-        const id = editId || nextCode(procs, "process_id", "PRO-");
-        await fetch(`${API_BASE}/dpdp/ropa/process`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            tenant_id: tenantId,
-            process_id: id,
-            entity_id: proForm.entityId || selEnt?.entity_id,
-            company_id: proForm.companyId || selCmp?.company_id,
-            department_id: proForm.deptId || selDep?.department_id,
-            function_id: proForm.fnId || selFn?.function_id,
-            process_name: proForm.name,
-            process_description: proForm.desc,
-            frequency: proForm.frequency,
-            format: proForm.format,
-            involves_personal_data: proForm.involvesPii,
-            other_departments: proForm.otherDepts,
-            risk_level: proForm.risk
-          })
-        });
-        addToast(`Process ${id} saved`, "success");
+        if (editId) {
+          await fetch(`${API_BASE}/dpdp/ropa/process`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              tenant_id: tenantId,
+              process_id: editId,
+              entity_id: proForm.entityId || selEnt?.entity_id,
+              company_id: proForm.companyId || selCmp?.company_id,
+              department_id: proForm.deptId || selDep?.department_id,
+              function_id: proForm.fnId || selFn?.function_id,
+              process_name: proForm.name,
+              process_description: proForm.desc,
+              frequency: proForm.frequency,
+              format: proForm.format,
+              involves_personal_data: proForm.involvesPii,
+              other_departments: proForm.otherDepts,
+              risk_level: proForm.risk
+            })
+          });
+          addToast(`Process ${editId} saved`, "success");
+        } else {
+          const valid = proRows.filter((r) => r.name.trim());
+          let maxNum = procs.reduce((m, p) => {
+            const match = String(p.process_id || "").match(/PRO-(\d+)/);
+            return match ? Math.max(m, parseInt(match[1], 10)) : m;
+          }, 0);
+          for (const row of valid) {
+            const id = `PRO-${String(++maxNum).padStart(2, "0")}`;
+            await fetch(`${API_BASE}/dpdp/ropa/process`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                tenant_id: tenantId,
+                process_id: id,
+                entity_id: proForm.entityId || selEnt?.entity_id || "ENT-01",
+                company_id: proForm.companyId || selCmp?.company_id || "CMP-01",
+                department_id: proForm.deptId || selDep?.department_id,
+                function_id: proForm.fnId || selFn?.function_id,
+                process_name: row.name.trim(),
+                process_description: row.desc.trim(),
+                frequency: row.frequency,
+                format: row.format || "Digital",
+                involves_personal_data: row.involvesPii || "Yes",
+                other_departments: "",
+                risk_level: row.risk
+              })
+            });
+          }
+          addToast(`Created ${valid.length} Process(es)`, "success");
+        }
       }
       setDrawerOpen(false);
       setEditId(null);
@@ -660,6 +757,7 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
       <Drawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
+        width={!editId && ["department", "function", "process"].includes(level) ? "max-w-2xl" : "max-w-md"}
         title={editId ? `Edit ${meta.singular} (${editId})` : `Add ${meta.singular}`}
         subtitle={`Step 1 • ${meta.subtitle}`}
       >
@@ -766,117 +864,357 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
           )}
 
           {level === "department" && (
-            <>
-              <Input
-                label="Department Name *"
-                required
-                value={depForm.name}
-                onChange={(e) => setDepForm({ ...depForm, name: e.target.value })}
-                placeholder="e.g. Admissions / HR"
-              />
-              <Input
-                label="Department Head"
-                value={depForm.head}
-                onChange={(e) => setDepForm({ ...depForm, head: e.target.value })}
-                placeholder="Manager / Coordinator"
-              />
-              <Select
-                label="Handles Personal Data (PII)?"
-                value={depForm.handlesPii}
-                onChange={(e) => setDepForm({ ...depForm, handlesPii: e.target.value })}
-              >
-                <option value="Yes">Yes</option>
-                <option value="No">No</option>
-              </Select>
-              <button
-                type="button"
-                onClick={() => setShowMore((s) => !s)}
-                className="text-[12px] font-medium text-brand hover:underline"
-              >
-                {showMore ? "− Hide optional details" : "+ Show optional details (Email, Staff Count)"}
-              </button>
-              {showMore && (
-                <div className="space-y-4 pt-2 border-t border-hairline">
-                  <Input
-                    label="Department Email"
-                    value={depForm.email}
-                    onChange={(e) => setDepForm({ ...depForm, email: e.target.value })}
-                    placeholder="dept@company.com"
-                  />
-                  <Input
-                    label="Staff Count"
-                    type="number"
-                    value={depForm.staff}
-                    onChange={(e) => setDepForm({ ...depForm, staff: e.target.value })}
-                  />
+            editId ? (
+              <>
+                <Input
+                  label="Department Name *"
+                  required
+                  value={depForm.name}
+                  onChange={(e) => setDepForm({ ...depForm, name: e.target.value })}
+                  placeholder="e.g. Admissions / HR"
+                />
+                <Input
+                  label="Department Head"
+                  value={depForm.head}
+                  onChange={(e) => setDepForm({ ...depForm, head: e.target.value })}
+                  placeholder="Manager / Coordinator"
+                />
+                <Select
+                  label="Handles Personal Data (PII)?"
+                  value={depForm.handlesPii}
+                  onChange={(e) => setDepForm({ ...depForm, handlesPii: e.target.value })}
+                >
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </Select>
+                <button
+                  type="button"
+                  onClick={() => setShowMore((s) => !s)}
+                  className="text-[12px] font-medium text-brand hover:underline"
+                >
+                  {showMore ? "− Hide optional details" : "+ Show optional details (Email, Staff Count)"}
+                </button>
+                {showMore && (
+                  <div className="space-y-4 pt-2 border-t border-hairline">
+                    <Input
+                      label="Department Email"
+                      value={depForm.email}
+                      onChange={(e) => setDepForm({ ...depForm, email: e.target.value })}
+                      placeholder="dept@company.com"
+                    />
+                    <Input
+                      label="Staff Count"
+                      type="number"
+                      value={depForm.staff}
+                      onChange={(e) => setDepForm({ ...depForm, staff: e.target.value })}
+                    />
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-ink-secondary">
+                    Departments to Add ({depRows.length})
+                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => setDepRows((p) => [...p, { name: "", head: "", handlesPii: "Yes" }])}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Another Department</span>
+                  </Button>
                 </div>
-              )}
-            </>
+                <div className="space-y-2.5">
+                  {depRows.map((row, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-2.5 items-center p-2.5 rounded-sm bg-canvas border border-hairline">
+                      <span className="col-span-1 text-xs font-mono font-semibold text-brand text-center">#{idx + 1}</span>
+                      <div className="col-span-5">
+                        <input
+                          required
+                          value={row.name}
+                          onChange={(e) => setDepRows((p) => p.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r)))}
+                          placeholder="Department Name *"
+                          className="w-full h-9 px-3 rounded-sm bg-surface border border-hairline text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
+                        />
+                      </div>
+                      <div className="col-span-3">
+                        <input
+                          value={row.head}
+                          onChange={(e) => setDepRows((p) => p.map((r, i) => (i === idx ? { ...r, head: e.target.value } : r)))}
+                          placeholder="Head / Manager"
+                          className="w-full h-9 px-3 rounded-sm bg-surface border border-hairline text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <select
+                          value={row.handlesPii}
+                          onChange={(e) => setDepRows((p) => p.map((r, i) => (i === idx ? { ...r, handlesPii: e.target.value } : r)))}
+                          className="w-full h-9 px-2 rounded-sm bg-surface border border-hairline text-[13px] text-ink-primary outline-none focus:border-brand"
+                          title="Handles PII?"
+                        >
+                          <option value="Yes">PII: Yes</option>
+                          <option value="No">PII: No</option>
+                        </select>
+                      </div>
+                      <div className="col-span-1 text-right">
+                        {depRows.length > 1 && (
+                          <button type="button" onClick={() => setDepRows((p) => p.filter((_, i) => i !== idx))} className="p-1.5 text-ink-muted hover:text-rose-600" title="Remove">
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
           )}
 
           {level === "function" && (
-            <>
-              <Input
-                label="Function Name *"
-                required
-                value={fnForm.name}
-                onChange={(e) => setFnForm({ ...fnForm, name: e.target.value })}
-                placeholder="e.g. Student Onboarding / Payroll"
-              />
-              <Input
-                label="Remarks"
-                value={fnForm.remarks}
-                onChange={(e) => setFnForm({ ...fnForm, remarks: e.target.value })}
-                placeholder="Brief operational notes"
-              />
-            </>
+            editId ? (
+              <>
+                <Input
+                  label="Function Name *"
+                  required
+                  value={fnForm.name}
+                  onChange={(e) => setFnForm({ ...fnForm, name: e.target.value })}
+                  placeholder="e.g. Student Onboarding / Payroll"
+                />
+                <Input
+                  label="Remarks"
+                  value={fnForm.remarks}
+                  onChange={(e) => setFnForm({ ...fnForm, remarks: e.target.value })}
+                  placeholder="Brief operational notes"
+                />
+              </>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-ink-secondary">
+                    Functions to Add ({fnRows.length})
+                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => setFnRows((p) => [...p, { name: "", remarks: "" }])}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Another Function</span>
+                  </Button>
+                </div>
+                <div className="space-y-2.5">
+                  {fnRows.map((row, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-2.5 items-center p-2.5 rounded-sm bg-canvas border border-hairline">
+                      <span className="col-span-1 text-xs font-mono font-semibold text-brand text-center">#{idx + 1}</span>
+                      <div className="col-span-6">
+                        <input
+                          required
+                          value={row.name}
+                          onChange={(e) => setFnRows((p) => p.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r)))}
+                          placeholder="Function Name * (e.g. Student Onboarding)"
+                          className="w-full h-9 px-3 rounded-sm bg-surface border border-hairline text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
+                        />
+                      </div>
+                      <div className="col-span-4">
+                        <input
+                          value={row.remarks}
+                          onChange={(e) => setFnRows((p) => p.map((r, i) => (i === idx ? { ...r, remarks: e.target.value } : r)))}
+                          placeholder="Remarks (optional)"
+                          className="w-full h-9 px-3 rounded-sm bg-surface border border-hairline text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
+                        />
+                      </div>
+                      <div className="col-span-1 text-right">
+                        {fnRows.length > 1 && (
+                          <button type="button" onClick={() => setFnRows((p) => p.filter((_, i) => i !== idx))} className="p-1.5 text-ink-muted hover:text-rose-600" title="Remove">
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
           )}
 
           {level === "process" && (
-            <>
-              <Input
-                label="Process Name *"
-                required
-                value={proForm.name}
-                onChange={(e) => setProForm({ ...proForm, name: e.target.value })}
-                placeholder="e.g. Monthly Salary Disbursement"
-              />
-              <Input
-                label="Description"
-                value={proForm.desc}
-                onChange={(e) => setProForm({ ...proForm, desc: e.target.value })}
-                placeholder="What personal data is processed?"
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <Select
-                  label="Risk Level"
-                  value={proForm.risk}
-                  onChange={(e) => setProForm({ ...proForm, risk: e.target.value })}
-                >
-                  {getMasterOptions("riskLevels").map((opt) => (
-                    <option key={opt.value} value={opt.value}>{opt.value}</option>
+            editId ? (
+              <>
+                <Input
+                  label="Process Name *"
+                  required
+                  value={proForm.name}
+                  onChange={(e) => setProForm({ ...proForm, name: e.target.value })}
+                  placeholder="e.g. Monthly Salary Disbursement"
+                />
+                <Input
+                  label="Description"
+                  value={proForm.desc}
+                  onChange={(e) => setProForm({ ...proForm, desc: e.target.value })}
+                  placeholder="What personal data is processed?"
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Select
+                    label="Risk Level"
+                    value={proForm.risk}
+                    onChange={(e) => setProForm({ ...proForm, risk: e.target.value })}
+                  >
+                    {getMasterOptions("riskLevels").map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.value}</option>
+                    ))}
+                  </Select>
+                  <Select
+                    label="Format"
+                    value={proForm.format}
+                    onChange={(e) => setProForm({ ...proForm, format: e.target.value })}
+                  >
+                    {getMasterOptions("processFormats").map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </Select>
+                  <Select
+                    label="Frequency"
+                    value={proForm.frequency}
+                    onChange={(e) => setProForm({ ...proForm, frequency: e.target.value })}
+                  >
+                    {getMasterOptions("processFrequencies").map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </Select>
+                  <Select
+                    label="Involves Personal Data?"
+                    value={proForm.involvesPii}
+                    onChange={(e) => setProForm({ ...proForm, involvesPii: e.target.value })}
+                  >
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </Select>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-ink-secondary">
+                    Processes to Add ({proRows.length})
+                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    onClick={() =>
+                      setProRows((p) => [
+                        ...p,
+                        {
+                          name: "",
+                          desc: "",
+                          risk: "HIGH",
+                          format: getMasterOptions("processFormats")[0]?.value || "Digital",
+                          frequency: getMasterOptions("processFrequencies")[0]?.value || "Daily",
+                          involvesPii: "Yes"
+                        }
+                      ])
+                    }
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Another Process</span>
+                  </Button>
+                </div>
+                <div className="space-y-2.5">
+                  {proRows.map((row, idx) => (
+                    <div key={idx} className="p-3 rounded-sm bg-canvas border border-hairline space-y-2.5">
+                      <div className="grid grid-cols-12 gap-2 items-center">
+                        <span className="col-span-1 text-xs font-mono font-semibold text-brand text-center">#{idx + 1}</span>
+                        <div className="col-span-6">
+                          <input
+                            required
+                            value={row.name}
+                            onChange={(e) => setProRows((p) => p.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r)))}
+                            placeholder="Process Name * (e.g. Admission Form)"
+                            className="w-full h-9 px-3 rounded-sm bg-surface border border-hairline text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
+                          />
+                        </div>
+                        <div className="col-span-4">
+                          <input
+                            value={row.desc}
+                            onChange={(e) => setProRows((p) => p.map((r, i) => (i === idx ? { ...r, desc: e.target.value } : r)))}
+                            placeholder="Description (optional)"
+                            className="w-full h-9 px-3 rounded-sm bg-surface border border-hairline text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
+                          />
+                        </div>
+                        <div className="col-span-1 text-right">
+                          {proRows.length > 1 && (
+                            <button type="button" onClick={() => setProRows((p) => p.filter((_, i) => i !== idx))} className="p-1.5 text-ink-muted hover:text-rose-600" title="Remove">
+                              <X className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pl-6">
+                        <select
+                          value={row.risk}
+                          onChange={(e) => setProRows((p) => p.map((r, i) => (i === idx ? { ...r, risk: e.target.value } : r)))}
+                          className="w-full h-9 px-2 rounded-sm bg-surface border border-hairline text-xs text-ink-primary outline-none focus:border-brand"
+                          title="Risk Level"
+                        >
+                          {getMasterOptions("riskLevels").map((opt) => (
+                            <option key={opt.value} value={opt.value}>{opt.value}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={row.format}
+                          onChange={(e) => setProRows((p) => p.map((r, i) => (i === idx ? { ...r, format: e.target.value } : r)))}
+                          className="w-full h-9 px-2 rounded-sm bg-surface border border-hairline text-xs text-ink-primary outline-none focus:border-brand"
+                          title="Format"
+                        >
+                          {getMasterOptions("processFormats").map((opt) => (
+                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={row.frequency}
+                          onChange={(e) => setProRows((p) => p.map((r, i) => (i === idx ? { ...r, frequency: e.target.value } : r)))}
+                          className="w-full h-9 px-2 rounded-sm bg-surface border border-hairline text-xs text-ink-primary outline-none focus:border-brand"
+                          title="Frequency"
+                        >
+                          {getMasterOptions("processFrequencies").map((opt) => (
+                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={row.involvesPii}
+                          onChange={(e) => setProRows((p) => p.map((r, i) => (i === idx ? { ...r, involvesPii: e.target.value } : r)))}
+                          className="w-full h-9 px-2 rounded-sm bg-surface border border-hairline text-xs text-ink-primary outline-none focus:border-brand"
+                          title="Involves Personal Data?"
+                        >
+                          <option value="Yes">PII: Yes</option>
+                          <option value="No">PII: No</option>
+                        </select>
+                      </div>
+                    </div>
                   ))}
-                </Select>
-                <Select
-                  label="Frequency"
-                  value={proForm.frequency}
-                  onChange={(e) => setProForm({ ...proForm, frequency: e.target.value })}
-                >
-                  <option value="Daily">Daily</option>
-                  <option value="Weekly">Weekly</option>
-                  <option value="Monthly">Monthly</option>
-                  <option value="One-Time">One-Time</option>
-                </Select>
+                </div>
               </div>
-            </>
+            )
           )}
 
-          <div className="pt-4 border-t border-hairline flex items-center justify-end gap-2">
+          <div className="sticky bottom-0 bg-surface pt-3 pb-1 border-t border-hairline flex items-center justify-end gap-2">
             <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
               Cancel
             </Button>
             <Button type="submit">
-              {editId ? "Save Changes" : `Create ${meta.singular}`}
+              {editId
+                ? "Save Changes"
+                : level === "department" && depRows.length > 1
+                ? `Create All ${depRows.length} Departments`
+                : level === "function" && fnRows.length > 1
+                ? `Create All ${fnRows.length} Functions`
+                : level === "process" && proRows.length > 1
+                ? `Create All ${proRows.length} Processes`
+                : `Create ${meta.singular}`}
             </Button>
           </div>
         </form>

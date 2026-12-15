@@ -255,6 +255,29 @@ async function initMySQL() {
         )
       `);
 
+      try {
+        const [appCols] = await conn.query("SHOW COLUMNS FROM `dpdp_applications` LIKE 'vendor_legal_name'");
+        if (!appCols || appCols.length === 0) {
+          await conn.query("ALTER TABLE `dpdp_applications` ADD COLUMN `vendor_legal_name` TEXT NULL");
+        }
+      } catch (_) {}
+
+      try {
+        const [cpCols] = await conn.query("SHOW COLUMNS FROM `dpdp_collection_points` LIKE 'consent_mechanism'");
+        if (!cpCols || cpCols.length === 0) {
+          await conn.query("ALTER TABLE `dpdp_collection_points` ADD COLUMN `consent_mechanism` TEXT NULL");
+        }
+        await conn.query("ALTER TABLE `dpdp_collection_points` MODIFY COLUMN `channel_type` VARCHAR(255) NOT NULL");
+        await conn.query(
+          "UPDATE `dpdp_collection_points` SET `channel_type` = ?, `consent_mechanism` = ? WHERE `tenant_id` = 'ST_PETER_SCHOOL' AND `point_id` = 'COL-01' AND (`consent_mechanism` IS NULL OR `consent_mechanism` = '')",
+          ["PHYSICAL_TO_DIGITAL • Paper Scanned & Entered into ERP", "Signed Physical Form [Procs: PRO-01, PRO-06 | Apps: APP-01 | Groups: DPR-01, DPR-02]"]
+        );
+        await conn.query(
+          "UPDATE `dpdp_collection_points` SET `channel_type` = ?, `consent_mechanism` = ? WHERE `tenant_id` = 'ST_PETER_SCHOOL' AND `point_id` = 'COL-02' AND (`consent_mechanism` IS NULL OR `consent_mechanism` = '')",
+          ["DIGITAL • Web Portal / Online Form", "Unbundled Opt-In Checkbox [Procs: PRO-01, PRO-02, PRO-07 | Apps: APP-01, APP-02, APP-03 | Groups: DPR-01, DPR-02]"]
+        );
+      } catch (_) {}
+
       // Cache valid column schemas
       for (const tableName of Object.keys(tables)) {
         try {

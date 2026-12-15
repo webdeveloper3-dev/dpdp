@@ -969,16 +969,18 @@ async function seed() {
     tenant_id: "ST_PETER_SCHOOL",
     point_id: "COL-01",
     point_name: "School Office Paper Admission Form",
-    channel_type: "PAPER_FORM",
+    channel_type: "PHYSICAL_TO_DIGITAL • Paper Scanned & Entered into ERP",
     is_notice_displayed: true,
+    consent_mechanism: "Signed Physical Form [Procs: PRO-01, PRO-06 | Apps: APP-01 | Groups: DPR-01, DPR-02]",
     is_active: true
   });
   await db.insert("dpdp_collection_points", {
     tenant_id: "ST_PETER_SCHOOL",
     point_id: "COL-02",
-    point_name: "Online Parent Admission & Fee Portal",
-    channel_type: "WEB_PORTAL",
+    point_name: "Online Parent Admission & Fee Portal (SchoolAid)",
+    channel_type: "DIGITAL • Web Portal / Online Form",
     is_notice_displayed: true,
+    consent_mechanism: "Unbundled Opt-In Checkbox [Procs: PRO-01, PRO-02, PRO-07 | Apps: APP-01, APP-02, APP-03 | Groups: DPR-01, DPR-02]",
     is_active: true
   });
 

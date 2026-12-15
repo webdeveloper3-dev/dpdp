@@ -9,16 +9,28 @@ import Input from "../ui/Input";
 import Select from "../ui/Select";
 import Badge from "../ui/Badge";
 import EmptyState from "../ui/EmptyState";
-import { Plus, Search, Pencil, Trash2, Database, AppWindow, HardDrive, FolderKanban, Users, Shield } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, RotateCcw, FolderKanban, ChevronDown, ChevronUp } from "lucide-react";
+
+function parsePurposeLinks(raw = "") {
+  const m = String(raw).match(/^(.*?)\s*\[Procs:\s*([^|]*)\s*\|\s*PII:\s*([^\]]*)\]\s*$/);
+  if (m) {
+    const split = (s) => s.split(",").map((x) => x.trim()).filter((x) => x && x !== "None");
+    return { desc: m[1].trim(), procIds: split(m[2]), itemIds: split(m[3]) };
+  }
+  return { desc: raw, procIds: [], itemIds: [] };
+}
 
 export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
   const { addToast } = useToast();
   const [form7Section, setForm7Section] = useState("partA"); // partA, partB, partC, hierarchy
   const [purposes, setPurposes] = useState([]);
+  const [processes, setProcesses] = useState([]);
+  const [catalog, setCatalog] = useState([]);
   const [purposeSearch, setPurposeSearch] = useState("");
+  const [expandedPurposePii, setExpandedPurposePii] = useState({});
   const [purposeDrawerOpen, setPurposeDrawerOpen] = useState(false);
   const [editingPurposeId, setEditingPurposeId] = useState(null);
-  const [newPurpose, setNewPurpose] = useState({ code: "", desc: "", retention: 24, basis: "EXPLICIT_CONSENT", mandatory: true });
+  const [newPurpose, setNewPurpose] = useState({ code: "", desc: "", retention: 24, basis: "EXPLICIT_CONSENT", mandatory: true, procIds: [], itemIds: [] });
 
   const DEFAULT_ACTIVITIES = [
     { id: "ACT-01", name: "Collection and recording (entry into system, register or file)", done: false, byWhom: "", details: "" },
@@ -90,53 +102,164 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
     { id: "7.13", q: "Are there any known problems, errors or complaints on this process?", resp: "Zero pending parent grievances." }
   ];
 
-  const getInitialActivities = (tId) => {
+  const scopeKey = scopeEntity === "ALL" && scopeCompany === "ALL" ? tenantId : `${tenantId}_${scopeEntity}_${scopeCompany}`;
+
+  const getInitialActivities = (key, tId) => {
     try {
-      const saved = localStorage.getItem(`dpdp_form07_activities_${tId}`);
+      const saved = localStorage.getItem(`dpdp_form07_activities_${key}`);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.some(x => x.done || x.byWhom || x.details)) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (_) {}
     return tId !== "ASCII_GROUP" ? ST_PETER_ACTIVITIES : DEFAULT_ACTIVITIES;
   };
 
-  const getInitialQuestions = (tId) => {
+  const getInitialQuestions = (key, tId) => {
     try {
-      const saved = localStorage.getItem(`dpdp_form07_questions_${tId}`);
+      const saved = localStorage.getItem(`dpdp_form07_questions_${key}`);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.some(x => x.resp)) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (_) {}
     return tId !== "ASCII_GROUP" ? ST_PETER_QUESTIONS : DEFAULT_QUESTIONS;
   };
 
-  const [activities, setActivities] = useState(() => getInitialActivities(tenantId));
-  const [questions, setQuestions] = useState(() => getInitialQuestions(tenantId));
+  const [activities, setActivities] = useState(() => getInitialActivities(scopeKey, tenantId));
+  const [questions, setQuestions] = useState(() => getInitialQuestions(scopeKey, tenantId));
+  const [actSearch, setActSearch] = useState("");
+  const [qSearch, setQSearch] = useState("");
+
+  const [actDrawerOpen, setActDrawerOpen] = useState(false);
+  const [editingActId, setEditingActId] = useState(null);
+  const [actForm, setActForm] = useState({ id: "", name: "", done: false, byWhom: "", details: "" });
+
+  const [qDrawerOpen, setQDrawerOpen] = useState(false);
+  const [editingQId, setEditingQId] = useState(null);
+  const [qForm, setQForm] = useState({ id: "", q: "", resp: "" });
 
   useEffect(() => {
-    setActivities(getInitialActivities(tenantId));
-    setQuestions(getInitialQuestions(tenantId));
-  }, [tenantId]);
+    setActivities(getInitialActivities(scopeKey, tenantId));
+    setQuestions(getInitialQuestions(scopeKey, tenantId));
+  }, [scopeKey, tenantId]);
+
+  const saveActivities = (next) => {
+    setActivities(next);
+    localStorage.setItem(`dpdp_form07_activities_${scopeKey}`, JSON.stringify(next));
+  };
+
+  const saveQuestions = (next) => {
+    setQuestions(next);
+    localStorage.setItem(`dpdp_form07_questions_${scopeKey}`, JSON.stringify(next));
+  };
 
   const updateActivity = (id, patch) => {
-    const next = activities.map(x => x.id === id ? { ...x, ...patch } : x);
-    setActivities(next);
-    localStorage.setItem(`dpdp_form07_activities_${tenantId}`, JSON.stringify(next));
+    saveActivities(activities.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   };
 
   const updateQuestion = (id, resp) => {
-    const next = questions.map(x => x.id === id ? { ...x, resp } : x);
-    setQuestions(next);
-    localStorage.setItem(`dpdp_form07_questions_${tenantId}`, JSON.stringify(next));
+    saveQuestions(questions.map((x) => (x.id === id ? { ...x, resp } : x)));
+  };
+
+  const openCreateAct = () => {
+    const nextNum = activities.reduce((m, a) => {
+      const n = parseInt(String(a.id).replace(/\D/g, ""), 10);
+      return Number.isFinite(n) && n > m ? n : m;
+    }, 0) + 1;
+    setEditingActId(null);
+    setActForm({ id: `ACT-${String(nextNum).padStart(2, "0")}`, name: "", done: false, byWhom: "", details: "" });
+    setActDrawerOpen(true);
+  };
+
+  const startEditAct = (a) => {
+    setEditingActId(a.id);
+    setActForm({ id: a.id, name: a.name || "", done: Boolean(a.done), byWhom: a.byWhom || "", details: a.details || "" });
+    setActDrawerOpen(true);
+  };
+
+  const handleSaveAct = (e) => {
+    e.preventDefault();
+    const cleanId = actForm.id.trim() || `ACT-${String(activities.length + 1).padStart(2, "0")}`;
+    if (editingActId) {
+      saveActivities(activities.map((x) => (x.id === editingActId ? { ...actForm, id: cleanId } : x)));
+      addToast(`Activity ${cleanId} updated`, "success");
+    } else {
+      saveActivities([...activities, { ...actForm, id: cleanId }]);
+      addToast(`Activity ${cleanId} added`, "success");
+    }
+    setActDrawerOpen(false);
+    setEditingActId(null);
+  };
+
+  const handleDeleteAct = (id) => {
+    if (!confirm(`Delete Activity ${id}?`)) return;
+    saveActivities(activities.filter((x) => x.id !== id));
+    addToast(`Activity ${id} deleted`, "info");
+  };
+
+  const handleResetActivities = () => {
+    if (!confirm("Load default DPDP processing activities checklist?")) return;
+    const defaults = tenantId !== "ASCII_GROUP" ? ST_PETER_ACTIVITIES : DEFAULT_ACTIVITIES;
+    saveActivities(defaults);
+    addToast("Default activities loaded", "success");
+  };
+
+  const openCreateQ = () => {
+    const nextNum = questions.reduce((m, q) => {
+      const parts = String(q.id).split(".");
+      const n = parseInt(parts[parts.length - 1], 10);
+      return Number.isFinite(n) && n > m ? n : m;
+    }, 0) + 1;
+    setEditingQId(null);
+    setQForm({ id: `7.${nextNum}`, q: "", resp: "" });
+    setQDrawerOpen(true);
+  };
+
+  const startEditQ = (item) => {
+    setEditingQId(item.id);
+    setQForm({ id: item.id, q: item.q || "", resp: item.resp || "" });
+    setQDrawerOpen(true);
+  };
+
+  const handleSaveQ = (e) => {
+    e.preventDefault();
+    const cleanId = qForm.id.trim() || `7.${questions.length + 1}`;
+    if (editingQId) {
+      saveQuestions(questions.map((x) => (x.id === editingQId ? { ...qForm, id: cleanId } : x)));
+      addToast(`Question ${cleanId} updated`, "success");
+    } else {
+      saveQuestions([...questions, { ...qForm, id: cleanId }]);
+      addToast(`Question ${cleanId} added`, "success");
+    }
+    setQDrawerOpen(false);
+    setEditingQId(null);
+  };
+
+  const handleDeleteQ = (id) => {
+    if (!confirm(`Delete Question ${id}?`)) return;
+    saveQuestions(questions.filter((x) => x.id !== id));
+    addToast(`Question ${id} deleted`, "info");
+  };
+
+  const handleResetQuestions = () => {
+    if (!confirm("Load default DPDP compliance questions?")) return;
+    const defaults = tenantId !== "ASCII_GROUP" ? ST_PETER_QUESTIONS : DEFAULT_QUESTIONS;
+    saveQuestions(defaults);
+    addToast("Default questions loaded", "success");
   };
 
   const loadPurposes = async () => {
     try {
-      const res = await fetch(`${API_BASE}/dpdp/ropa/purpose?tenant_id=${tenantId}`);
-      const j = await res.json();
-      if (j.success) setPurposes(j.items);
+      const q = `tenant_id=${encodeURIComponent(tenantId)}`;
+      const [resPur, resPro, resCat] = await Promise.all([
+        fetch(`${API_BASE}/dpdp/ropa/purpose?${q}`).then((r) => r.json()).catch(() => ({})),
+        fetch(`${API_BASE}/dpdp/ropa/process?${q}`).then((r) => r.json()).catch(() => ({})),
+        fetch(`${API_BASE}/dpdp/ropa/catalog?${q}`).then((r) => r.json()).catch(() => ({}))
+      ]);
+      if (resPur.success) setPurposes(resPur.items || []);
+      if (resPro.success) setProcesses(resPro.items || []);
+      if (resCat.success) setCatalog(resCat.items || []);
     } catch (e) {}
   };
 
@@ -144,13 +267,25 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
 
   const openCreatePurpose = () => {
     setEditingPurposeId(null);
-    setNewPurpose({ code: "", desc: "", retention: 24, basis: "EXPLICIT_CONSENT", mandatory: true });
+    setNewPurpose({ code: "", desc: "", retention: 24, basis: "EXPLICIT_CONSENT", mandatory: true, procIds: [], itemIds: [] });
     setPurposeDrawerOpen(true);
+  };
+
+  const togglePurposeArr = (key, val) => {
+    setNewPurpose((prev) => {
+      const cur = prev[key] || [];
+      return { ...prev, [key]: cur.includes(val) ? cur.filter((x) => x !== val) : [...cur, val] };
+    });
   };
 
   const handleAddPurpose = async (e) => {
     e.preventDefault();
     const pid = editingPurposeId || nextId(purposes, 'purpose_id', 'PUR-');
+    const hasLinks = newPurpose.procIds.length || newPurpose.itemIds.length;
+    const descWithLinks = hasLinks
+      ? `${newPurpose.desc.trim()} [Procs: ${newPurpose.procIds.join(", ") || "None"} | PII: ${newPurpose.itemIds.join(", ") || "None"}]`
+      : newPurpose.desc;
+
     await fetch(`${API_BASE}/dpdp/ropa/purpose`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -160,7 +295,7 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
           company_id: scopeCompany !== "ALL" ? scopeCompany : "CMP-01",
         purpose_id: pid,
         purpose_code: newPurpose.code,
-        purpose_description: newPurpose.desc,
+        purpose_description: descWithLinks,
         retention_period_months: parseInt(newPurpose.retention, 10),
         lawful_basis: newPurpose.basis,
         is_mandatory: newPurpose.mandatory
@@ -169,18 +304,21 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
     addToast(`Purpose ${pid} saved`, "success");
     setPurposeDrawerOpen(false);
     setEditingPurposeId(null);
-    setNewPurpose({ code: "", desc: "", retention: 24, basis: "EXPLICIT_CONSENT", mandatory: true });
+    setNewPurpose({ code: "", desc: "", retention: 24, basis: "EXPLICIT_CONSENT", mandatory: true, procIds: [], itemIds: [] });
     loadPurposes();
   };
 
   const startEditPurpose = (p) => {
+    const parsed = parsePurposeLinks(p.purpose_description);
     setEditingPurposeId(p.purpose_id);
     setNewPurpose({
       code: p.purpose_code || "",
-      desc: p.purpose_description || "",
+      desc: parsed.desc || "",
       retention: p.retention_period_months ?? 24,
       basis: p.lawful_basis || "EXPLICIT_CONSENT",
-      mandatory: Boolean(p.is_mandatory)
+      mandatory: Boolean(p.is_mandatory),
+      procIds: parsed.procIds,
+      itemIds: parsed.itemIds
     });
     setPurposeDrawerOpen(true);
   };
@@ -208,9 +346,9 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
         </div>
         <div className="inline-flex flex-wrap gap-1 bg-subtle/70 p-1 rounded-lg border border-hairline">
           {[
-            { id: "partA", label: "Purposes & Legal Bases" },
-            { id: "partB", label: "16 Activities" },
-            { id: "partC", label: "Questions (7.1–7.13)" },
+            { id: "partA", label: `Purposes & Legal Bases (${filteredPurposes.length})` },
+            { id: "partB", label: `Processing Activities (${activities.length})` },
+            { id: "partC", label: `Compliance Questions (${questions.length})` },
             { id: "hierarchy", label: "Guide" }
           ].map((t) => (
             <button
@@ -229,57 +367,56 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
 
       {/* SECTION 1: HIERARCHY DECOMPOSITION */}
       {form7Section === "hierarchy" && (
-        <div className="space-y-3">
-          <div className="p-3 bg-[#0b0f19] border border-sky-500/40 text-xs space-y-2">
-            <strong className="text-sky-400 uppercase text-[11px] tracking-wider block">Enterprise Organizational Decomposition</strong>
-            <p className="text-slate-300 leading-relaxed text-[11px]">
+        <div className="space-y-4">
+          <div className="p-4 rounded bg-surface border border-hairline text-xs space-y-2">
+            <strong className="text-brand uppercase text-[11px] tracking-wider block">Enterprise Organizational Decomposition</strong>
+            <p className="text-ink-secondary leading-relaxed text-[12px]">
               Under DPDP Act 2023, personal data is managed through a strict 5-tier functional architecture:
             </p>
-            <div className="grid grid-cols-5 gap-2 text-center text-[10px] mt-2 font-mono">
-              <div className="p-2 bg-[#161f30] border border-[#253349]">
-                <div className="text-sky-400 font-bold">1. DEPARTMENT</div>
-                <div className="text-slate-200 mt-1">Who does work?</div>
-                <div className="text-slate-400 text-[9px] mt-1">HR (DEP-01)</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-center text-[11px] mt-2 font-mono">
+              <div className="p-2.5 rounded-sm bg-subtle/60 border border-hairline">
+                <div className="text-brand font-bold">1. DEPARTMENT</div>
+                <div className="text-ink-primary mt-1 font-sans">Who does work?</div>
+                <div className="text-ink-muted text-[10px] mt-1">Admissions (DEP-01)</div>
               </div>
-              <div className="p-2 bg-[#161f30] border border-[#253349]">
-                <div className="text-sky-400 font-bold">2. FUNCTION</div>
-                <div className="text-slate-200 mt-1">What responsibility?</div>
-                <div className="text-slate-400 text-[9px] mt-1">Talent & Payroll</div>
+              <div className="p-2.5 rounded-sm bg-subtle/60 border border-hairline">
+                <div className="text-brand font-bold">2. FUNCTION</div>
+                <div className="text-ink-primary mt-1 font-sans">What responsibility?</div>
+                <div className="text-ink-muted text-[10px] mt-1">Student Records</div>
               </div>
-              <div className="p-2 bg-[#161f30] border border-[#253349]">
-                <div className="text-sky-400 font-bold">3. PROCESS (PRO)</div>
-                <div className="text-slate-200 mt-1">What procedure?</div>
-                <div className="text-slate-400 text-[9px] mt-1">Recruitment (PRO-01)</div>
+              <div className="p-2.5 rounded-sm bg-subtle/60 border border-hairline">
+                <div className="text-brand font-bold">3. PROCESS (PRO)</div>
+                <div className="text-ink-primary mt-1 font-sans">What procedure?</div>
+                <div className="text-ink-muted text-[10px] mt-1">Admission (PRO-01)</div>
               </div>
-              <div className="p-2 bg-[#161f30] border border-[#253349]">
-                <div className="text-sky-400 font-bold">4. SUBTASK / ACTIVITY</div>
-                <div className="text-slate-200 mt-1">What action to data?</div>
-                <div className="text-slate-400 text-[9px] mt-1">Collection / Sharing</div>
+              <div className="p-2.5 rounded-sm bg-subtle/60 border border-hairline">
+                <div className="text-brand font-bold">4. ACTIVITY</div>
+                <div className="text-ink-primary mt-1 font-sans">What action to data?</div>
+                <div className="text-ink-muted text-[10px] mt-1">Collection / Sharing</div>
               </div>
-              <div className="p-2 bg-[#161f30] border border-[#253349]">
-                <div className="text-sky-400 font-bold">5. ACCESS & ROLE</div>
-                <div className="text-slate-200 mt-1">Who has access?</div>
-                <div className="text-slate-400 text-[9px] mt-1">Recruiter (Masked)</div>
+              <div className="p-2.5 rounded-sm bg-subtle/60 border border-hairline">
+                <div className="text-brand font-bold">5. ACCESS &amp; ROLE</div>
+                <div className="text-ink-primary mt-1 font-sans">Who has access?</div>
+                <div className="text-ink-muted text-[10px] mt-1">Staff (Masked)</div>
               </div>
             </div>
           </div>
 
-          {/* Concrete Case Walkthrough */}
-          <div className="bg-[#161f30] p-3 border border-[#253349] text-xs space-y-2">
-            <strong className="text-white text-xs">Real-World Enterprise Example (Recruitment Workflow):</strong>
-            <ul className="list-disc list-inside text-slate-300 space-y-1 text-[11px]">
-              <li><strong>Department:</strong> Human Resources (DEP-01)</li>
-              <li><strong>Function:</strong> Staffing, statutory background verification, and employee records maintenance.</li>
-              <li><strong>Process (PRO-01):</strong> New Candidate Hiring & Identity Verification.</li>
-              <li><strong>Data Elements (Form 02):</strong> Aadhaar (CAT-01, Critical), Mobile (CAT-03, High), Resume (CAT-05, Medium).</li>
-              <li><strong>Subtasks / Activities (Form 07 Part B):</strong>
-                <span className="text-sky-400"> (1) Ingest resume online (COL-01)</span> &rarr; 
-                <span className="text-sky-400"> (2) Store encrypted in PostgreSQL (STR-01)</span> &rarr; 
-                <span className="text-sky-400"> (3) Recruiter views masked profile (ACC-01)</span> &rarr; 
-                <span className="text-sky-400"> (4) Share Aadhaar with verification vendor (PROC-01)</span> &rarr; 
-                <span className="text-sky-400"> (5) Shred after 2 years retention (RET-01).</span>
+          <div className="bg-surface p-4 rounded border border-hairline text-xs space-y-2">
+            <strong className="text-ink-primary text-[13px]">Real-World Example (Admission Workflow):</strong>
+            <ul className="list-disc list-inside text-ink-secondary space-y-1.5 text-[12px]">
+              <li><strong>Department:</strong> Admissions &amp; Student Office (DEP-01)</li>
+              <li><strong>Function:</strong> Student onboarding, verification, and record maintenance.</li>
+              <li><strong>Process (PRO-01):</strong> New Student Admission Form.</li>
+              <li><strong>Data Elements (Form 02):</strong> Aadhaar (CAT-05, Critical), Mobile (CAT-07, High), Birth Certificate (CAT-06, Critical).</li>
+              <li><strong>Activities (Part B):</strong>
+                <span className="text-brand"> (1) Collect via portal (COL-02)</span> &rarr;
+                <span className="text-brand"> (2) Store encrypted in DB (STO-01)</span> &rarr;
+                <span className="text-brand"> (3) Accounts views masked profile</span> &rarr;
+                <span className="text-brand"> (4) Share with payment gateway under DPA (PROC-01)</span> &rarr;
+                <span className="text-brand"> (5) Purge after retention period.</span>
               </li>
-              <li><strong>Access Permissions (Form 09):</strong> Junior Recruiter gets <span className="mono-font text-amber-400">READ_MASKED</span> (sees XXXXXXXX1234), HR Head gets <span className="mono-font text-emerald-400">READ_UNMASKED</span>, DB Admin has <span className="mono-font text-rose-400">NO_PLAINTEXT_ACCESS</span>.</li>
+              <li><strong>Access Permissions:</strong> Junior staff get <span className="font-mono text-amber-700 font-medium">READ_MASKED</span>, Department Head gets <span className="font-mono text-emerald-700 font-medium">READ_UNMASKED</span>.</li>
             </ul>
           </div>
         </div>
@@ -313,7 +450,7 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
                   <tr>
                     <th className="py-3 px-4 font-semibold">ID</th>
                     <th className="py-3 px-4 font-semibold">Purpose Code</th>
-                    <th className="py-3 px-4 font-semibold">Description</th>
+                    <th className="py-3 px-4 font-semibold">Description &amp; Linked Processes / PII</th>
                     <th className="py-3 px-4 font-semibold">Lawful Basis</th>
                     <th className="py-3 px-4 font-semibold">Mandatory</th>
                     <th className="py-3 px-4 font-semibold">Retention</th>
@@ -321,22 +458,56 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-hairline">
-                  {filteredPurposes.map(p => (
+                  {filteredPurposes.map(p => {
+                    const parsed = parsePurposeLinks(p.purpose_description);
+                    return (
                     <tr key={p.purpose_id} className="hover:bg-hover/70 transition-colors">
                       <td className="py-3 px-4 font-mono text-[12px] font-medium text-brand">{p.purpose_id}</td>
                       <td className="py-3 px-4 font-medium text-ink-primary">{p.purpose_code}</td>
-                      <td className="py-3 px-4 text-ink-secondary max-w-xs">{p.purpose_description}</td>
+                      <td className="py-3 px-4 text-ink-secondary max-w-sm space-y-1.5">
+                        <div>{parsed.desc}</div>
+                        {(parsed.procIds.length > 0 || parsed.itemIds.length > 0) && (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {parsed.procIds.map((id) => <Badge key={id} variant="accent">{id}</Badge>)}
+                            {parsed.itemIds.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => setExpandedPurposePii((prev) => ({ ...prev, [p.purpose_id]: !prev[p.purpose_id] }))}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[11px] font-medium bg-subtle border border-hairline text-ink-primary hover:bg-hover transition-colors"
+                              >
+                                {expandedPurposePii[p.purpose_id] ? "Hide" : "View"} PII ({parsed.itemIds.length})
+                                {expandedPurposePii[p.purpose_id] ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {expandedPurposePii[p.purpose_id] && parsed.itemIds.length > 0 && (
+                          <div className="mt-1.5 p-2 rounded-sm bg-canvas border border-hairline flex flex-wrap gap-1.5">
+                            {parsed.itemIds.map((id) => {
+                              const cat = catalog.find((c) => c.item_id === id);
+                              const label = cat ? String(cat.data_element_name || "").replace(/\s*\[.*?\]\s*$/, "") : "";
+                              return (
+                                <Badge key={id} variant="neutral">
+                                  <span className="font-mono text-brand mr-1">{id}</span>
+                                  {label ? `• ${label}` : ""}
+                                </Badge>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </td>
                       <td className="py-3 px-4"><Badge variant="accent">{p.lawful_basis}</Badge></td>
                       <td className="py-3 px-4"><Badge variant={p.is_mandatory ? "neutral" : "success"}>{p.is_mandatory ? "Required" : "Optional"}</Badge></td>
                       <td className="py-3 px-4 font-mono text-[12px] text-ink-secondary tabular-nums">{p.retention_period_months} Mo</td>
                       <td className="py-3 px-4 text-right">
                         <div className="inline-flex items-center gap-1">
-                          <button type="button" onClick={() => startEditPurpose(p)} aria-label="Edit" className="p-1.5 rounded-md text-ink-muted hover:text-ink-primary hover:bg-subtle transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
-                          <button type="button" onClick={() => handleDeletePurpose(p.purpose_id)} aria-label="Delete" className="p-1.5 rounded-md text-ink-muted hover:text-rose-600 hover:bg-rose-500/10 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <button type="button" onClick={() => startEditPurpose(p)} aria-label="Edit" className="p-1.5 rounded-sm text-ink-muted hover:text-ink-primary hover:bg-subtle transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
+                          <button type="button" onClick={() => handleDeletePurpose(p.purpose_id)} aria-label="Delete" className="p-1.5 rounded-sm text-ink-muted hover:text-rose-600 hover:bg-rose-500/10 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -354,6 +525,52 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
                 <option value="false">Optional (Unbundled Opt-In)</option>
               </Select>
               <Input label="Retention (Months) *" type="number" required value={newPurpose.retention} onChange={e => setNewPurpose({ ...newPurpose, retention: e.target.value })} />
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-ink-secondary">Linked Processes (Form 01)</label>
+                <div className="max-h-28 overflow-y-auto space-y-1 p-2 rounded-sm bg-canvas border border-hairline">
+                  {processes.map((pr) => (
+                    <label key={pr.process_id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-hover px-1.5 py-1 rounded-sm">
+                      <input type="checkbox" checked={newPurpose.procIds.includes(pr.process_id)} onChange={() => togglePurposeArr("procIds", pr.process_id)} className="accent-brand" />
+                      <span className="font-mono text-brand">{pr.process_id}</span>
+                      <span className="truncate">{pr.process_name}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-xs font-medium text-ink-secondary">Linked PII Fields (Form 02)</label>
+                  {newPurpose.procIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const matched = catalog
+                          .filter((c) => {
+                            const raw = `${c.process_id || ""} ${c.data_element_name || ""}`;
+                            return newPurpose.procIds.some((pid) => raw.includes(pid));
+                          })
+                          .map((c) => c.item_id);
+                        setNewPurpose((prev) => ({
+                          ...prev,
+                          itemIds: Array.from(new Set([...(prev.itemIds || []), ...matched]))
+                        }));
+                      }}
+                      className="text-[11px] font-medium text-brand hover:underline"
+                    >
+                      Auto-fill from Processes
+                    </button>
+                  )}
+                </div>
+                <div className="max-h-28 overflow-y-auto space-y-1 p-2 rounded-sm bg-canvas border border-hairline">
+                  {catalog.map((c) => (
+                    <label key={c.item_id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-hover px-1.5 py-1 rounded-sm">
+                      <input type="checkbox" checked={newPurpose.itemIds.includes(c.item_id)} onChange={() => togglePurposeArr("itemIds", c.item_id)} className="accent-brand" />
+                      <span className="font-mono text-brand">{c.item_id}</span>
+                      <span className="truncate">{String(c.data_element_name || "").replace(/\s*\[.*?\]\s*$/, "")}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
               <div className="pt-4 border-t border-hairline flex justify-end gap-2">
                 <Button variant="secondary" onClick={() => setPurposeDrawerOpen(false)}>Cancel</Button>
                 <Button type="submit">{editingPurposeId ? "Save Changes" : "Add Purpose"}</Button>
@@ -363,77 +580,199 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
         </div>
       )}
 
-      {/* SECTION 3: PART B (16 PROCESSING ACTIVITIES) */}
+      {/* SECTION 3: PART B (DYNAMIC PROCESSING ACTIVITIES) */}
       {form7Section === "partB" && (
-        <div className="space-y-3">
-          <div className="border border-[#253349] overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#0b0f19] text-slate-400 uppercase text-[10px] font-semibold">
-                <tr>
-                  <th className="p-2.5 border-b border-[#253349]">Activity ID</th>
-                  <th className="p-2.5 border-b border-[#253349]">Statutory Activity</th>
-                  <th className="p-2.5 border-b border-[#253349]">Done?</th>
-                  <th className="p-2.5 border-b border-[#253349]">By Whom / Application (APP ID)</th>
-                  <th className="p-2.5 border-b border-[#253349]">Details / Operational Remarks</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#253349]/50">
-                {activities.map(a => (
-                  <tr key={a.id} className="hover:bg-[#161f30]">
-                    <td className="p-2.5 mono-font font-bold text-sky-400">{a.id}</td>
-                    <td className="p-2.5 font-semibold text-slate-200">{a.name}</td>
-                    <td className="p-2.5">
-                      <button 
-                        type="button"
-                        onClick={() => updateActivity(a.id, { done: !a.done })} 
-                        className={`px-2 py-0.5 text-[9px] font-bold border ${a.done ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/10 text-rose-400 border-rose-500/30'}`}
-                      >
-                        {a.done ? 'DONE' : 'NOT DONE'}
-                      </button>
-                    </td>
-                    <td className="p-2.5">
-                      <input
-                        value={a.byWhom}
-                        onChange={(e) => updateActivity(a.id, { byWhom: e.target.value })}
-                        placeholder="e.g. App / Dept / Vendor"
-                        className="w-full bg-[#0b0f19] border border-[#253349] px-2 py-1 text-slate-200 mono-font text-[11px] outline-none"
-                      />
-                    </td>
-                    <td className="p-2.5">
-                      <input
-                        value={a.details}
-                        onChange={(e) => updateActivity(a.id, { details: e.target.value })}
-                        placeholder="Enter operational remarks..."
-                        className="w-full bg-[#0b0f19] border border-[#253349] px-2 py-1 text-slate-300 text-[11px] outline-none"
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                value={actSearch}
+                onChange={(e) => setActSearch(e.target.value)}
+                placeholder="Search activities..."
+                className="h-8 pl-8 pr-3 w-56 rounded bg-canvas border border-hairline text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="secondary" onClick={handleResetActivities}>
+                <RotateCcw className="w-3.5 h-3.5" />
+                Load Defaults
+              </Button>
+              <Button size="sm" onClick={openCreateAct}>
+                <Plus className="w-3.5 h-3.5" />
+                Add Activity
+              </Button>
+            </div>
           </div>
+
+          {activities.length === 0 ? (
+            <EmptyState
+              icon={FolderKanban}
+              title="No processing activities"
+              description="Add custom data processing activities or load the DPDP default checklist."
+              actionLabel="+ Add Activity"
+              onAction={openCreateAct}
+            />
+          ) : (
+            <div className="overflow-x-auto border border-hairline rounded bg-surface">
+              <table className="w-full text-left text-[13px]">
+                <thead className="bg-subtle/70 text-[11.5px] uppercase tracking-wider text-ink-muted border-b border-hairline">
+                  <tr>
+                    <th className="py-3 px-4 font-semibold">ID</th>
+                    <th className="py-3 px-4 font-semibold">Processing Activity</th>
+                    <th className="py-3 px-4 font-semibold">Status</th>
+                    <th className="py-3 px-4 font-semibold">By Whom / System</th>
+                    <th className="py-3 px-4 font-semibold">Details / Remarks</th>
+                    <th className="py-3 px-4 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-hairline">
+                  {activities
+                    .filter(
+                      (a) =>
+                        !actSearch.trim() ||
+                        a.id?.toLowerCase().includes(actSearch.toLowerCase()) ||
+                        a.name?.toLowerCase().includes(actSearch.toLowerCase()) ||
+                        a.byWhom?.toLowerCase().includes(actSearch.toLowerCase())
+                    )
+                    .map((a) => (
+                      <tr key={a.id} className="hover:bg-hover/70 transition-colors">
+                        <td className="py-2.5 px-4 font-mono text-[12px] font-medium text-brand whitespace-nowrap">{a.id}</td>
+                        <td className="py-2.5 px-4 font-medium text-ink-primary min-w-[220px]">{a.name}</td>
+                        <td className="py-2.5 px-4 whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => updateActivity(a.id, { done: !a.done })}
+                            title="Click to toggle status"
+                          >
+                            <Badge variant={a.done ? "success" : "danger"}>{a.done ? "DONE" : "NOT DONE"}</Badge>
+                          </button>
+                        </td>
+                        <td className="py-2.5 px-4 min-w-[180px]">
+                          <input
+                            value={a.byWhom}
+                            onChange={(e) => updateActivity(a.id, { byWhom: e.target.value })}
+                            placeholder="e.g. App / Dept / Vendor"
+                            className="w-full h-8 rounded bg-canvas border border-hairline px-2.5 text-[12.5px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand"
+                          />
+                        </td>
+                        <td className="py-2.5 px-4 min-w-[220px]">
+                          <input
+                            value={a.details}
+                            onChange={(e) => updateActivity(a.id, { details: e.target.value })}
+                            placeholder="Enter operational remarks..."
+                            className="w-full h-8 rounded bg-canvas border border-hairline px-2.5 text-[12.5px] text-ink-secondary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand"
+                          />
+                        </td>
+                        <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
+                            <button type="button" onClick={() => startEditAct(a)} aria-label="Edit activity" className="p-1.5 rounded-sm text-ink-muted hover:text-ink-primary hover:bg-subtle transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
+                            <button type="button" onClick={() => handleDeleteAct(a.id)} aria-label="Delete activity" className="p-1.5 rounded-sm text-ink-muted hover:text-rose-600 hover:bg-rose-500/10 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <Drawer open={actDrawerOpen} onClose={() => setActDrawerOpen(false)} title={editingActId ? `Edit Activity (${editingActId})` : "Add Processing Activity"} subtitle="Form 07 • Processing Activity">
+            <form onSubmit={handleSaveAct} className="space-y-4">
+              <Input label="Activity ID" value={actForm.id} onChange={(e) => setActForm({ ...actForm, id: e.target.value })} placeholder="ACT-17" />
+              <Input label="Activity Name *" required value={actForm.name} onChange={(e) => setActForm({ ...actForm, name: e.target.value })} placeholder="e.g. Sharing data with exam board" />
+              <Select label="Status" value={String(actForm.done)} onChange={(e) => setActForm({ ...actForm, done: e.target.value === "true" })}>
+                <option value="true">DONE (Active / Implemented)</option>
+                <option value="false">NOT DONE (Not Applicable / Pending)</option>
+              </Select>
+              <Input label="By Whom / System" value={actForm.byWhom} onChange={(e) => setActForm({ ...actForm, byWhom: e.target.value })} placeholder="e.g. School ERP & Admissions Office" />
+              <Input label="Details / Operational Remarks" value={actForm.details} onChange={(e) => setActForm({ ...actForm, details: e.target.value })} placeholder="Operational details or safeguards" />
+              <div className="pt-4 border-t border-hairline flex justify-end gap-2">
+                <Button variant="secondary" onClick={() => setActDrawerOpen(false)}>Cancel</Button>
+                <Button type="submit">{editingActId ? "Save Changes" : "Add Activity"}</Button>
+              </div>
+            </form>
+          </Drawer>
         </div>
       )}
 
-      {/* SECTION 4: PART C (13 STATUTORY QUESTIONS) */}
+      {/* SECTION 4: PART C (DYNAMIC COMPLIANCE QUESTIONS) */}
       {form7Section === "partC" && (
-        <div className="space-y-3">
-          <div className="border border-[#253349] divide-y divide-[#253349]/50">
-            {questions.map(q => (
-              <div key={q.id} className="p-3 bg-[#111827] flex justify-between items-start space-x-4">
-                <div className="space-y-1">
-                  <span className="mono-font text-sky-400 font-bold text-[10px]">Statutory Ref {q.id}</span>
-                  <div className="font-semibold text-slate-200">{q.q}</div>
-                </div>
-                <input
-                  value={q.resp}
-                  onChange={(e) => updateQuestion(q.id, e.target.value)}
-                  placeholder="Enter response for this client/project..."
-                  className="bg-[#0b0f19] border border-[#253349] p-2 text-emerald-400 mono-font text-[11px] w-full max-w-md outline-none"
-                />
-              </div>
-            ))}
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                value={qSearch}
+                onChange={(e) => setQSearch(e.target.value)}
+                placeholder="Search questions..."
+                className="h-8 pl-8 pr-3 w-56 rounded bg-canvas border border-hairline text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="secondary" onClick={handleResetQuestions}>
+                <RotateCcw className="w-3.5 h-3.5" />
+                Load Defaults
+              </Button>
+              <Button size="sm" onClick={openCreateQ}>
+                <Plus className="w-3.5 h-3.5" />
+                Add Question
+              </Button>
+            </div>
           </div>
+
+          {questions.length === 0 ? (
+            <EmptyState
+              icon={FolderKanban}
+              title="No compliance questions"
+              description="Add custom compliance assessment questions or load the DPDP default set."
+              actionLabel="+ Add Question"
+              onAction={openCreateQ}
+            />
+          ) : (
+            <div className="border border-hairline rounded bg-surface divide-y divide-hairline">
+              {questions
+                .filter(
+                  (q) =>
+                    !qSearch.trim() ||
+                    q.id?.toLowerCase().includes(qSearch.toLowerCase()) ||
+                    q.q?.toLowerCase().includes(qSearch.toLowerCase()) ||
+                    q.resp?.toLowerCase().includes(qSearch.toLowerCase())
+                )
+                .map((q) => (
+                  <div key={q.id} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-hover/50 transition-colors">
+                    <div className="space-y-1 flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="accent">Ref {q.id}</Badge>
+                      </div>
+                      <div className="font-medium text-[13.5px] text-ink-primary">{q.q}</div>
+                    </div>
+                    <div className="flex items-center gap-2 w-full md:w-auto md:min-w-[340px]">
+                      <input
+                        value={q.resp}
+                        onChange={(e) => updateQuestion(q.id, e.target.value)}
+                        placeholder="Enter response / evidence..."
+                        className="h-9 flex-1 rounded bg-canvas border border-hairline px-3 text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand"
+                      />
+                      <button type="button" onClick={() => startEditQ(q)} aria-label="Edit question" className="p-1.5 rounded-sm text-ink-muted hover:text-ink-primary hover:bg-subtle transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
+                      <button type="button" onClick={() => handleDeleteQ(q.id)} aria-label="Delete question" className="p-1.5 rounded-sm text-ink-muted hover:text-rose-600 hover:bg-rose-500/10 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+
+          <Drawer open={qDrawerOpen} onClose={() => setQDrawerOpen(false)} title={editingQId ? `Edit Question (${editingQId})` : "Add Compliance Question"} subtitle="Form 07 • Compliance Check">
+            <form onSubmit={handleSaveQ} className="space-y-4">
+              <Input label="Reference ID" value={qForm.id} onChange={(e) => setQForm({ ...qForm, id: e.target.value })} placeholder="7.14" />
+              <Input label="Question *" required value={qForm.q} onChange={(e) => setQForm({ ...qForm, q: e.target.value })} placeholder="Enter compliance question..." />
+              <Input label="Response / Evidence" value={qForm.resp} onChange={(e) => setQForm({ ...qForm, resp: e.target.value })} placeholder="YES / NO and brief justification" />
+              <div className="pt-4 border-t border-hairline flex justify-end gap-2">
+                <Button variant="secondary" onClick={() => setQDrawerOpen(false)}>Cancel</Button>
+                <Button type="submit">{editingQId ? "Save Changes" : "Add Question"}</Button>
+              </div>
+            </form>
+          </Drawer>
         </div>
       )}
     </div>

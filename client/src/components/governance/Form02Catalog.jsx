@@ -8,7 +8,7 @@ import Input from "../ui/Input";
 import Select from "../ui/Select";
 import Badge from "../ui/Badge";
 import EmptyState from "../ui/EmptyState";
-import { Plus, Search, Pencil, Trash2, Database, CheckSquare, ListChecks, Link2, X } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Database, CheckSquare, ListChecks, Link2, X, ArrowUp, ArrowDown, ArrowRight } from "lucide-react";
 
 const INDIVIDUAL_PRESETS = [
   { name: "First Name", type: "TEXT", req: "Required", risk: "HIGH", format: "ENCRYPTED_TEXT" },
@@ -69,6 +69,8 @@ export default function Form02Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   const [viewMode, setViewMode] = useState("unified"); // "unified" | "by_process"
   const [expandedRowId, setExpandedRowId] = useState(null);
   const [search, setSearch] = useState("");
+  const [procPickerTab, setProcPickerTab] = useState("process"); // "process" | "dept"
+  const [procSearch, setProcSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignProcId, setAssignProcId] = useState("PRO-01");
@@ -149,6 +151,7 @@ export default function Form02Detail({ tenantId, scopeEntity = "ALL", scopeCompa
 
   const openCreate = (presetProcId) => {
     setEditingId(null);
+    setProcSearch("");
     setDraftRows([EMPTY_ROW()]);
     setNewElement({
       itemId: "",
@@ -223,6 +226,7 @@ export default function Form02Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   const startEdit = (item) => {
     const meta = parseFieldMeta(item.data_element_name);
     setEditingId(item.item_id);
+    setProcSearch("");
     setNewElement({
       itemId: item.item_id,
       name: meta.cleanName,
@@ -737,14 +741,62 @@ export default function Form02Detail({ tenantId, scopeEntity = "ALL", scopeCompa
         subtitle="Select all Processes that use this field — duplicate names automatically link instead of duplicating"
       >
         <form onSubmit={handleAddOrUpdate} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-ink-secondary">
-              Linked Processes (PRO) * — Check all that use this data
-            </label>
-            <div className="max-h-36 overflow-y-auto space-y-1 p-2 rounded-sm bg-canvas border border-hairline">
-              {scopedProcesses.map((p) => {
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-medium text-ink-secondary">
+                Linked Processes (PRO) — Click in flow order (#1 = Origin)
+              </label>
+              <div className="inline-flex rounded-sm border border-hairline bg-canvas p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setProcPickerTab("process")}
+                  className={`px-2 py-0.5 rounded-sm text-[11px] font-medium transition-colors ${
+                    procPickerTab === "process" ? "bg-brand text-white" : "text-ink-secondary hover:text-ink-primary"
+                  }`}
+                >
+                  Process-Wise
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProcPickerTab("dept")}
+                  className={`px-2 py-0.5 rounded-sm text-[11px] font-medium transition-colors ${
+                    procPickerTab === "dept" ? "bg-brand text-white" : "text-ink-secondary hover:text-ink-primary"
+                  }`}
+                >
+                  Department-Wise
+                </button>
+              </div>
+            </div>
+
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                value={procSearch}
+                onChange={(e) => setProcSearch(e.target.value)}
+                placeholder="Search process or department..."
+                className="w-full h-8 pl-8 pr-3 rounded-sm bg-canvas border border-hairline text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
+              />
+            </div>
+
+            {(() => {
+              const q = procSearch.trim().toLowerCase();
+              const availableProcs = processes.filter((p) => {
+                const inScopeOrLinked = scopedProcIds.has(p.process_id) || newElement.procIds.includes(p.process_id);
+                if (!inScopeOrLinked) return false;
+                if (!q) return true;
                 const info = getProcChainInfo(p.process_id);
-                const checked = newElement.procIds.includes(p.process_id);
+                return (
+                  p.process_id?.toLowerCase().includes(q) ||
+                  p.process_name?.toLowerCase().includes(q) ||
+                  info.deptName?.toLowerCase().includes(q) ||
+                  info.deptId?.toLowerCase().includes(q)
+                );
+              });
+
+              const renderProcCheckbox = (p) => {
+                const info = getProcChainInfo(p.process_id);
+                const seqIdx = newElement.procIds.indexOf(p.process_id);
+                const checked = seqIdx !== -1;
                 return (
                   <label
                     key={p.process_id}
@@ -762,17 +814,123 @@ export default function Form02Detail({ tenantId, scopeEntity = "ALL", scopeCompa
                       }
                       className="accent-brand"
                     />
+                    {checked && (
+                      <span className="px-1.5 py-0.5 rounded-sm bg-brand text-white font-mono text-[10px] font-semibold">
+                        #{seqIdx + 1}
+                      </span>
+                    )}
                     <span className="font-mono text-brand">{p.process_id}</span>
                     <span className="truncate">{p.process_name}</span>
-                    {info.deptName && (
+                    {procPickerTab === "process" && info.deptName && (
                       <span className="text-[11px] text-ink-muted ml-auto truncate">
                         ({info.deptId} {info.deptName})
                       </span>
                     )}
                   </label>
                 );
-              })}
-            </div>
+              };
+
+              if (procPickerTab === "dept") {
+                const byDept = Object.entries(
+                  availableProcs.reduce((acc, p) => {
+                    const info = getProcChainInfo(p.process_id);
+                    const key = info.deptId ? `${info.deptId} — ${info.deptName}` : "Other";
+                    if (!acc[key]) acc[key] = [];
+                    acc[key].push(p);
+                    return acc;
+                  }, {})
+                ).sort(([a], [b]) => a.localeCompare(b));
+
+                return (
+                  <div className="max-h-48 overflow-y-auto space-y-2 p-2 rounded-sm bg-canvas border border-hairline">
+                    {byDept.length === 0 ? (
+                      <div className="text-xs text-ink-muted text-center py-3">No matching processes</div>
+                    ) : (
+                      byDept.map(([deptTitle, list]) => (
+                        <div key={deptTitle} className="space-y-1">
+                          <div className="px-1.5 py-0.5 text-[11px] font-semibold text-brand bg-subtle rounded-sm">
+                            {deptTitle}
+                          </div>
+                          {list.map(renderProcCheckbox)}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                );
+              }
+
+              return (
+                <div className="max-h-48 overflow-y-auto space-y-1 p-2 rounded-sm bg-canvas border border-hairline">
+                  {availableProcs.length === 0 ? (
+                    <div className="text-xs text-ink-muted text-center py-3">No matching processes</div>
+                  ) : (
+                    availableProcs.map(renderProcCheckbox)
+                  )}
+                </div>
+              );
+            })()}
+
+            {newElement.procIds.length > 0 && (
+              <div className="p-2.5 rounded-sm bg-subtle border border-hairline space-y-1.5">
+                <div className="text-[11px] font-semibold text-ink-secondary">
+                  Flow Sequence (#1 = Origin Department):
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {newElement.procIds.map((pid, idx) => {
+                    const info = getProcChainInfo(pid);
+                    return (
+                      <React.Fragment key={pid}>
+                        <div className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-surface border border-hairline text-[11px]">
+                          <span className="font-mono font-bold text-brand">#{idx + 1}</span>
+                          <span className="font-mono font-semibold text-ink-primary">{pid}</span>
+                          {info.deptName && (
+                            <span className="text-ink-muted">({info.deptName.split("&")[0].trim()})</span>
+                          )}
+                          {idx === 0 && (
+                            <span className="px-1 rounded-sm bg-brand/10 text-brand text-[10px] font-semibold">
+                              Origin
+                            </span>
+                          )}
+                          {newElement.procIds.length > 1 && (
+                            <span className="inline-flex items-center ml-0.5">
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => {
+                                  const next = [...newElement.procIds];
+                                  [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                  setNewElement({ ...newElement, procIds: next });
+                                }}
+                                className="p-0.5 text-ink-muted hover:text-brand disabled:opacity-30"
+                                title="Move earlier"
+                              >
+                                <ArrowUp className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === newElement.procIds.length - 1}
+                                onClick={() => {
+                                  const next = [...newElement.procIds];
+                                  [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                  setNewElement({ ...newElement, procIds: next });
+                                }}
+                                className="p-0.5 text-ink-muted hover:text-brand disabled:opacity-30"
+                                title="Move later"
+                              >
+                                <ArrowDown className="w-3 h-3" />
+                              </button>
+                            </span>
+                          )}
+                        </div>
+                        {idx < newElement.procIds.length - 1 && (
+                          <ArrowRight className="w-3 h-3 text-brand flex-shrink-0" />
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {editingId ? (

@@ -17,8 +17,8 @@ const TAB_TO_PATH = {
   "integration": "/security/sdk"
 };
 
-const DATA_SUB_TO_SLUG = { "02": "pii", "03": "applications", "04": "storage", lineage: "lineage" };
-const SLUG_TO_DATA_SUB = { pii: "02", applications: "03", storage: "04", lineage: "lineage" };
+const DATA_SUB_TO_SLUG = { "02": "pii", "10": "vendors", "03": "applications", "04": "storage", lineage: "lineage" };
+const SLUG_TO_DATA_SUB = { pii: "02", vendors: "10", applications: "03", storage: "04", lineage: "lineage" };
 
 const COL_SUB_TO_SLUG = { "05": "collection", "06": "principals", "07": "purposes" };
 const SLUG_TO_COL_SUB = { collection: "05", principals: "06", purposes: "07" };

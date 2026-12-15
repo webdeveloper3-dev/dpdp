@@ -55,10 +55,14 @@ export default function FormLineage({ tenantId, scopeEntity = "ALL", scopeCompan
   const [catalog, setCatalog] = useState([]);
   const [processes, setProcesses] = useState([]);
   const [depts, setDepts] = useState([]);
+  const [viewMode, setViewMode] = useState("by_field"); // "by_field" | "by_dept"
   const [itemFilter, setItemFilter] = useState("ALL");
+  const [expandedItemId, setExpandedItemId] = useState(null);
   const [search, setSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [isExtraOpen, setIsExtraOpen] = useState(false);
+  const [showRouting, setShowRouting] = useState(false);
 
   const [form, setForm] = useState({
     lineageId: "",
@@ -158,7 +162,7 @@ export default function FormLineage({ tenantId, scopeEntity = "ALL", scopeCompan
               isAuto: true,
               item_id: cat.item_id,
               stage_order: idx + 1,
-              from_dept_id: idx === 0 ? "ORIGIN" : autoDepts[idx - 1].depId,
+              from_dept_id: idx === 0 ? "ORIGIN" : autoDepts[0].depId,
               to_dept_id: entry.depId,
               procId: entry.procId,
               procName: entry.procName,
@@ -206,8 +210,22 @@ export default function FormLineage({ tenantId, scopeEntity = "ALL", scopeCompan
       });
   }, [catalog, processes, depts, hops, scopeEntity, scopeCompany, itemFilter, search]);
 
+  const byDepartment = useMemo(() => {
+    const map = {};
+    autoFlowByItem.forEach(({ cat, stages }) => {
+      stages.forEach((st) => {
+        const depId = st.to_dept_id || "DEP-01";
+        if (!map[depId]) map[depId] = [];
+        map[depId].push({ cat, st });
+      });
+    });
+    return Object.entries(map).sort(([a], [b]) => a.localeCompare(b));
+  }, [autoFlowByItem]);
+
   const openEditStage = (st) => {
     setEditingId(st.lineage_id || null);
+    setShowRouting(false);
+    setIsExtraOpen(Boolean(st.extra_fields || st.allows_external_users));
     setForm({
       lineageId: st.lineage_id || "",
       itemId: st.item_id,
@@ -234,6 +252,8 @@ export default function FormLineage({ tenantId, scopeEntity = "ALL", scopeCompan
     const targetItem = presetItemId || (itemFilter !== "ALL" ? itemFilter : catalog[0]?.item_id || "CAT-01");
     const current = autoFlowByItem.find((x) => x.cat.item_id === targetItem)?.stages || [];
     setEditingId(null);
+    setShowRouting(true);
+    setIsExtraOpen(false);
     setForm({
       lineageId: "",
       itemId: targetItem,
@@ -311,6 +331,26 @@ export default function FormLineage({ tenantId, scopeEntity = "ALL", scopeCompan
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-sm border border-hairline bg-canvas p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode("by_field")}
+              className={`px-2.5 py-1 rounded-sm text-xs font-medium transition-colors ${
+                viewMode === "by_field" ? "bg-brand text-white" : "text-ink-secondary hover:text-ink-primary"
+              }`}
+            >
+              By PII Field
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("by_dept")}
+              className={`px-2.5 py-1 rounded-sm text-xs font-medium transition-colors ${
+                viewMode === "by_dept" ? "bg-brand text-white" : "text-ink-secondary hover:text-ink-primary"
+              }`}
+            >
+              Department-Wise
+            </button>
+          </div>
           <select
             value={itemFilter}
             onChange={(e) => setItemFilter(e.target.value)}
@@ -345,248 +385,366 @@ export default function FormLineage({ tenantId, scopeEntity = "ALL", scopeCompan
           title="No department links found"
           description="Assign PII Fields to Processes in the PII Fields tab and their Department lineage will appear here automatically."
         />
-      ) : (
+      ) : viewMode === "by_dept" ? (
         <div className="space-y-4">
-          {autoFlowByItem.map(({ cat, stages }) => (
-            <div key={cat.item_id} className="bg-surface border border-hairline rounded overflow-hidden">
+          {byDepartment.map(([depId, entries]) => (
+            <div key={depId} className="bg-surface border border-hairline rounded overflow-hidden">
               <div className="px-4 py-2.5 bg-subtle border-b border-hairline flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Badge variant="accent">{cat.item_id}</Badge>
-                  <span className="text-sm font-semibold text-ink-primary truncate">
-                    {cleanItemName(cat.data_element_name)}
+                <div className="flex items-center gap-2">
+                  <Badge variant="accent">{depId}</Badge>
+                  <span className="text-sm font-semibold text-ink-primary">
+                    {depts.find((d) => d.department_id === depId)?.department_name || depId}
                   </span>
-                  <Badge variant="neutral">{stages.length} Dept Stages</Badge>
+                  <Badge variant="neutral">{entries.length} PII Fields</Badge>
                 </div>
-                <Button variant="secondary" size="xs" onClick={() => openAddExtraStage(cat.item_id)}>
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => {
+                    setEditingId(null);
+                    setShowRouting(true);
+                    setIsExtraOpen(false);
+                    setForm({
+                      lineageId: "",
+                      itemId: catalog[0]?.item_id || "CAT-01",
+                      stageOrder: 2,
+                      fromDeptId: "DEP-01",
+                      toDeptId: depId,
+                      stageAction: "USE_AND_ADD_FIELDS",
+                      extraFields: "",
+                      allowsExternalUsers: false,
+                      externalUserTypes: "",
+                      dataFormat: DATA_FORMATS[0],
+                      responsibleRole: depts.find((d) => d.department_id === depId)?.department_head_name || "",
+                      canCreate: false,
+                      canRead: true,
+                      canUpdate: false,
+                      canDelete: false,
+                      maskingLevel: "MASKED",
+                      remarks: ""
+                    });
+                    setDrawerOpen(true);
+                  }}
+                >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add Extra Dept</span>
+                  <span>Add Field to {depId}</span>
                 </Button>
               </div>
-
-              <div className="p-4 flex items-stretch gap-3 overflow-x-auto">
-                {stages.map((st, idx) => (
-                  <React.Fragment key={`${cat.item_id}-${st.to_dept_id}-${idx}`}>
-                    <div className="min-w-[270px] max-w-[310px] flex-shrink-0 bg-canvas border border-hairline border-t-4 border-t-brand rounded p-3.5 flex flex-col justify-between space-y-2.5">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[11px] font-mono font-semibold text-brand">
-                              STAGE {st.stage_order}
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-[13px]">
+                  <thead className="bg-canvas text-[11.5px] uppercase tracking-wider text-ink-muted border-b border-hairline">
+                    <tr>
+                      <th className="py-2.5 px-3.5 font-semibold">PII Field</th>
+                      <th className="py-2.5 px-3.5 font-semibold">Process / Source</th>
+                      <th className="py-2.5 px-3.5 font-semibold">Owner &amp; Visibility</th>
+                      <th className="py-2.5 px-3.5 font-semibold">CRUD Rights</th>
+                      <th className="py-2.5 px-3.5 font-semibold text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-hairline">
+                    {entries.map(({ cat, st }, idx) => (
+                      <tr key={`${depId}-${cat.item_id}-${idx}`} className="hover:bg-hover/70 transition-colors">
+                        <td className="py-2.5 px-3.5 whitespace-nowrap">
+                          <span className="font-mono text-xs font-semibold text-brand mr-2">{cat.item_id}</span>
+                          <span className="font-medium text-ink-primary">{cleanItemName(cat.data_element_name)}</span>
+                        </td>
+                        <td className="py-2.5 px-3.5 text-xs text-ink-secondary">
+                          {st.procId ? (
+                            <span className="inline-flex items-center gap-1 mr-1.5">
+                              <Badge variant="neutral">{st.procId}</Badge>
+                              <span className="text-ink-primary font-medium">{st.procName}</span>
                             </span>
-                            <Badge variant={st.isAuto ? "neutral" : "accent"}>
-                              {st.isAuto ? "Auto" : st.lineage_id}
-                            </Badge>
+                          ) : null}
+                          <div className="text-[11px] text-ink-muted mt-0.5">From: {deptLabel(st.from_dept_id)}</div>
+                        </td>
+                        <td className="py-2.5 px-3.5 text-xs">
+                          <div className="font-medium text-ink-primary">{st.responsible_role || "—"}</div>
+                          <div className="text-[11px] text-ink-muted">{st.masking_level || "UNMASKED"}</div>
+                        </td>
+                        <td className="py-2.5 px-3.5">
+                          <div className="flex flex-wrap gap-1">
+                            <Badge variant={st.can_create ? "success" : "neutral"}>Add {st.can_create ? "✓" : "✗"}</Badge>
+                            <Badge variant={st.can_read ? "success" : "neutral"}>View {st.can_read ? "✓" : "✗"}</Badge>
+                            <Badge variant={st.can_update ? "success" : "neutral"}>Edit {st.can_update ? "✓" : "✗"}</Badge>
+                            <Badge variant={st.can_delete ? "danger" : "neutral"}>Del {st.can_delete ? "✓" : "✗"}</Badge>
                           </div>
-                          <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => openEditStage(st)}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[11px] font-medium text-brand hover:bg-brand/10"
-                              title="Edit permissions & rules"
-                            >
-                              <Pencil className="w-3 h-3" />
-                              <span>Edit Rules</span>
-                            </button>
-                            {!st.isAuto && (
-                              <button
-                                type="button"
-                                onClick={() => handleDelete(st.lineage_id)}
-                                className="p-1 rounded-sm text-ink-muted hover:text-rose-600 hover:bg-rose-500/10"
-                                title="Reset custom stage"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="text-xs font-semibold text-ink-primary">
-                            {deptLabel(st.to_dept_id)}
-                          </div>
-                          <div className="text-[11px] text-ink-muted">
-                            {st.procId ? `Via ${st.procId} • ` : ""}From: {deptLabel(st.from_dept_id)}
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap gap-1.5">
-                          <Badge variant="neutral">{st.masking_level || "UNMASKED"}</Badge>
-                        </div>
-
-                        {st.extra_fields && (
-                          <div className="text-[11px] bg-surface border border-hairline rounded-sm p-2">
-                            <span className="font-semibold text-ink-secondary">Extra Fields: </span>
-                            <span className="text-ink-primary">{st.extra_fields}</span>
-                          </div>
-                        )}
-
-                        {Boolean(st.allows_external_users) && (
-                          <div className="text-[11px] bg-[#FBF3E4] dark:bg-amber-500/10 border border-[#E7C992] dark:border-amber-500/30 rounded-sm p-2 text-[#8A4B08] dark:text-amber-300 flex items-start gap-1.5">
-                            <UserPlus className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
-                            <span>External Users: {st.external_user_types || "Allowed"}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="pt-2 border-t border-hairline space-y-1.5 text-[11px]">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-ink-muted">Owner:</span>
-                          <span className="font-semibold text-ink-primary truncate">{st.responsible_role || "—"}</span>
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          <Badge variant={st.can_create ? "success" : "neutral"}>Add {st.can_create ? "✓" : "✗"}</Badge>
-                          <Badge variant={st.can_read ? "success" : "neutral"}>View {st.can_read ? "✓" : "✗"}</Badge>
-                          <Badge variant={st.can_update ? "success" : "neutral"}>Edit {st.can_update ? "✓" : "✗"}</Badge>
-                          <Badge variant={st.can_delete ? "danger" : "neutral"}>Del {st.can_delete ? "✓" : "✗"}</Badge>
-                        </div>
-                      </div>
-                    </div>
-
-                    {idx < stages.length - 1 && (
-                      <div className="flex items-center justify-center flex-shrink-0 text-brand">
-                        <ArrowRight className="w-5 h-5" />
-                      </div>
-                    )}
-                  </React.Fragment>
-                ))}
+                        </td>
+                        <td className="py-2.5 px-3.5 text-right">
+                          <Button variant="secondary" size="xs" onClick={() => openEditStage(st)}>
+                            <Pencil className="w-3 h-3" />
+                            <span>Edit Rules</span>
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           ))}
+        </div>
+      ) : (
+        <div className="bg-surface border border-hairline rounded overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[13px]">
+              <thead className="bg-subtle text-[11.5px] uppercase tracking-wider text-ink-muted border-b border-hairline">
+                <tr>
+                  <th className="py-2.5 px-3.5 font-semibold">PII Field</th>
+                  <th className="py-2.5 px-3.5 font-semibold">Department Flow (Click any Dept to edit rules)</th>
+                  <th className="py-2.5 px-3.5 font-semibold">Origin Owner</th>
+                  <th className="py-2.5 px-3.5 font-semibold text-right">Stages</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-hairline">
+                {autoFlowByItem.map(({ cat, stages }) => {
+                  const isExpanded = expandedItemId === cat.item_id;
+                  const firstStage = stages[0];
+                  return (
+                    <React.Fragment key={cat.item_id}>
+                      <tr className="hover:bg-hover/70 transition-colors">
+                        <td className="py-2.5 px-3.5 whitespace-nowrap">
+                          <span className="font-mono text-xs font-semibold text-brand mr-2">{cat.item_id}</span>
+                          <span className="font-medium text-ink-primary">{cleanItemName(cat.data_element_name)}</span>
+                        </td>
+                        <td className="py-2.5 px-3.5">
+                          <div className="flex flex-wrap items-center gap-1">
+                            {stages.map((st, idx) => {
+                              const dObj = depts.find((d) => d.department_id === st.to_dept_id);
+                              const shortName = dObj?.department_name
+                                ? dObj.department_name.split("&")[0].trim()
+                                : st.to_dept_id;
+                              return (
+                                <React.Fragment key={`${cat.item_id}-${st.to_dept_id}-${idx}`}>
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditStage(st)}
+                                    title={`Edit rules for ${deptLabel(st.to_dept_id)} (Owner: ${st.responsible_role})`}
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border text-xs transition-colors ${
+                                      st.isAuto
+                                        ? "bg-canvas border-hairline text-ink-secondary hover:border-brand"
+                                        : "bg-brand/10 border-brand/30 text-brand font-medium"
+                                    }`}
+                                  >
+                                    <span className="font-mono text-[11px] font-semibold">{st.to_dept_id}</span>
+                                    <span className="truncate max-w-[110px]">{shortName}</span>
+                                    {Boolean(st.allows_external_users) && (
+                                      <UserPlus className="w-3 h-3 text-[#8A4B08] dark:text-amber-300" />
+                                    )}
+                                  </button>
+                                  {idx < stages.length - 1 && (
+                                    <ArrowRight className="w-3.5 h-3.5 text-ink-muted flex-shrink-0" />
+                                  )}
+                                </React.Fragment>
+                              );
+                            })}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3.5 text-xs text-ink-secondary whitespace-nowrap">
+                          {firstStage?.responsible_role || "—"}
+                        </td>
+                        <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <Button
+                              variant="secondary"
+                              size="xs"
+                              onClick={() => setExpandedItemId(isExpanded ? null : cat.item_id)}
+                            >
+                              {isExpanded ? "Hide" : `${stages.length} Stages`}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              onClick={() => openAddExtraStage(cat.item_id)}
+                              title="Add extra department stage"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+
+                      {isExpanded && (
+                        <tr className="bg-canvas/70">
+                          <td colSpan={4} className="p-3.5">
+                            <div className="flex items-stretch gap-3 overflow-x-auto pb-1">
+                              {stages.map((st, idx) => (
+                                <React.Fragment key={`${cat.item_id}-exp-${st.to_dept_id}-${idx}`}>
+                                  <div className="min-w-[245px] max-w-[280px] flex-shrink-0 bg-surface border border-hairline border-t-4 border-t-brand rounded p-3 flex flex-col justify-between space-y-2">
+                                    <div className="space-y-1.5">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="text-[11px] font-mono font-semibold text-brand">
+                                          STAGE {st.stage_order} • {st.isAuto ? "Auto" : st.lineage_id}
+                                        </span>
+                                        <div className="inline-flex items-center gap-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => openEditStage(st)}
+                                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[11px] font-medium text-brand hover:bg-brand/10"
+                                          >
+                                            <Pencil className="w-3 h-3" />
+                                            <span>Edit</span>
+                                          </button>
+                                          {!st.isAuto && (
+                                            <button
+                                              type="button"
+                                              onClick={() => handleDelete(st.lineage_id)}
+                                              className="p-1 rounded-sm text-ink-muted hover:text-rose-600"
+                                            >
+                                              <Trash2 className="w-3 h-3" />
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+                                      <div className="text-xs font-semibold text-ink-primary">{deptLabel(st.to_dept_id)}</div>
+                                      <div className="text-[11px] text-ink-muted">
+                                        {st.procId ? `Via ${st.procId} • ` : ""}{st.masking_level || "UNMASKED"}
+                                      </div>
+                                      {st.extra_fields && (
+                                        <div className="text-[11px] bg-canvas border border-hairline rounded-sm p-1.5">
+                                          <strong>Extra:</strong> {st.extra_fields}
+                                        </div>
+                                      )}
+                                      {Boolean(st.allows_external_users) && (
+                                        <div className="text-[11px] text-[#8A4B08] dark:text-amber-300 font-medium">
+                                          + External Users: {st.external_user_types || "Allowed"}
+                                        </div>
+                                      )}
+                                    </div>
+                                    <div className="pt-2 border-t border-hairline space-y-1.5 text-[11px]">
+                                      <div className="text-ink-secondary">
+                                        Owner: <strong className="text-ink-primary">{st.responsible_role || "—"}</strong>
+                                      </div>
+                                      <div className="flex flex-wrap gap-1">
+                                        <Badge variant={st.can_create ? "success" : "neutral"}>Add {st.can_create ? "✓" : "✗"}</Badge>
+                                        <Badge variant={st.can_read ? "success" : "neutral"}>View {st.can_read ? "✓" : "✗"}</Badge>
+                                        <Badge variant={st.can_update ? "success" : "neutral"}>Edit {st.can_update ? "✓" : "✗"}</Badge>
+                                        <Badge variant={st.can_delete ? "danger" : "neutral"}>Del {st.can_delete ? "✓" : "✗"}</Badge>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  {idx < stages.length - 1 && (
+                                    <div className="flex items-center text-brand flex-shrink-0">
+                                      <ArrowRight className="w-4 h-4" />
+                                    </div>
+                                  )}
+                                </React.Fragment>
+                              ))}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       <Drawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={editingId ? `Edit Stage Rules (${editingId})` : "Configure Department Stage & CRUD Rules"}
-        subtitle="Set responsible role, Add/View/Edit/Delete permissions, extra fields & external users"
+        title={editingId ? `Edit Stage Rules (${editingId})` : "Set Department Permissions & Rules"}
+        subtitle="Simple 3-step setup — keeps all data clean and organized"
       >
         <form onSubmit={handleSave} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Select
-              label="PII Data Field (CAT) *"
-              value={form.itemId}
-              onChange={(e) => setForm({ ...form, itemId: e.target.value })}
+          {/* Context Summary Banner */}
+          <div className="p-3 rounded-sm bg-subtle border border-hairline flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-ink-primary truncate">
+                {form.itemId} • Stage {form.stageOrder}: {deptLabel(form.toDeptId)}
+              </div>
+              <div className="text-[11px] text-ink-muted truncate">
+                From: {deptLabel(form.fromDeptId)}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowRouting((s) => !s)}
+              className="text-[11px] font-medium text-brand hover:underline flex-shrink-0"
             >
-              {catalog.map((c) => (
-                <option key={c.item_id} value={c.item_id}>
-                  {c.item_id} — {cleanItemName(c.data_element_name)}
-                </option>
-              ))}
-            </Select>
-            <Input
-              label="Stage Order"
-              type="number"
-              min={1}
-              required
-              value={form.stageOrder}
-              onChange={(e) => setForm({ ...form, stageOrder: e.target.value })}
-            />
+              {showRouting ? "Done" : "Change Dept"}
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Select
-              label="From Department"
-              value={form.fromDeptId}
-              onChange={(e) => setForm({ ...form, fromDeptId: e.target.value })}
-            >
-              <option value="ORIGIN">ORIGIN (Initial Collection)</option>
-              {scopedDepts.map((d) => (
-                <option key={d.department_id} value={d.department_id}>
-                  {d.department_id} — {d.department_name}
-                </option>
-              ))}
-            </Select>
-            <Select
-              label="To Department *"
-              required
-              value={form.toDeptId}
-              onChange={(e) => setForm({ ...form, toDeptId: e.target.value })}
-            >
-              <option value="">Select Department...</option>
-              {scopedDepts.map((d) => (
-                <option key={d.department_id} value={d.department_id}>
-                  {d.department_id} — {d.department_name}
-                </option>
-              ))}
-            </Select>
-          </div>
+          {showRouting && (
+            <div className="p-3 rounded-sm bg-canvas border border-hairline space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <Select
+                  label="PII Field (CAT)"
+                  value={form.itemId}
+                  onChange={(e) => setForm({ ...form, itemId: e.target.value })}
+                >
+                  {catalog.map((c) => (
+                    <option key={c.item_id} value={c.item_id}>
+                      {c.item_id} — {cleanItemName(c.data_element_name)}
+                    </option>
+                  ))}
+                </Select>
+                <Input
+                  label="Stage #"
+                  type="number"
+                  min={1}
+                  required
+                  value={form.stageOrder}
+                  onChange={(e) => setForm({ ...form, stageOrder: e.target.value })}
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <Select
+                  label="From Department"
+                  value={form.fromDeptId}
+                  onChange={(e) => setForm({ ...form, fromDeptId: e.target.value })}
+                >
+                  <option value="ORIGIN">ORIGIN (Initial Collection)</option>
+                  {scopedDepts.map((d) => (
+                    <option key={d.department_id} value={d.department_id}>
+                      {d.department_id} — {d.department_name}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  label="To Department *"
+                  required
+                  value={form.toDeptId}
+                  onChange={(e) => setForm({ ...form, toDeptId: e.target.value })}
+                >
+                  <option value="">Select Department...</option>
+                  {scopedDepts.map((d) => (
+                    <option key={d.department_id} value={d.department_id}>
+                      {d.department_id} — {d.department_name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+          )}
 
-          <Select
-            label="Stage Action"
-            value={form.stageAction}
-            onChange={(e) => setForm({ ...form, stageAction: e.target.value })}
-          >
-            {STAGE_ACTIONS.map((a) => (
-              <option key={a.value} value={a.value}>
-                {a.label}
-              </option>
-            ))}
-          </Select>
-
-          <Input
-            label="Extra Fields Added at This Stage"
-            value={form.extraFields}
-            onChange={(e) => setForm({ ...form, extraFields: e.target.value })}
-            placeholder="e.g. Roll No, Exam Marks, Attendance"
-          />
-
-          <div className="p-3 rounded-sm bg-canvas border border-hairline space-y-2.5">
-            <label className="flex items-center gap-2 text-xs font-medium text-ink-primary cursor-pointer">
-              <input
-                type="checkbox"
-                checked={form.allowsExternalUsers}
-                onChange={(e) => setForm({ ...form, allowsExternalUsers: e.target.checked })}
-                className="accent-brand"
-              />
-              <span>Allows External / Non-Campus Users (e.g. Canteen Guests)</span>
-            </label>
-            {form.allowsExternalUsers && (
+          {/* 1. Who & What Permissions */}
+          <div className="p-3.5 rounded-sm bg-canvas border border-hairline space-y-3">
+            <div className="text-xs font-semibold text-ink-primary">1. Who Is Responsible &amp; Their Access</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <Input
-                label="External User Types"
-                value={form.externalUserTypes}
-                onChange={(e) => setForm({ ...form, externalUserTypes: e.target.value })}
-                placeholder="e.g. Outside Visitors, Guest Parents"
+                label="Responsible Role / Owner *"
+                required
+                value={form.responsibleRole}
+                onChange={(e) => setForm({ ...form, responsibleRole: e.target.value })}
+                placeholder="e.g. Class Teacher"
               />
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Input
-              label="Responsible Role / Owner *"
-              required
-              value={form.responsibleRole}
-              onChange={(e) => setForm({ ...form, responsibleRole: e.target.value })}
-              placeholder="e.g. Class Teacher, Canteen Manager"
-            />
-            <Select
-              label="Masking / Visibility"
-              value={form.maskingLevel}
-              onChange={(e) => setForm({ ...form, maskingLevel: e.target.value })}
-            >
-              {MASKING_LEVELS.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-
-          <Select
-            label="Data Format"
-            value={form.dataFormat}
-            onChange={(e) => setForm({ ...form, dataFormat: e.target.value })}
-          >
-            {DATA_FORMATS.map((fmt) => (
-              <option key={fmt} value={fmt}>
-                {fmt}
-              </option>
-            ))}
-          </Select>
-
-          <div className="p-3 rounded-sm bg-canvas border border-hairline space-y-2">
-            <div className="text-xs font-semibold text-ink-secondary">Role CRUD Permissions</div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <Select
+                label="Data Visibility"
+                value={form.maskingLevel}
+                onChange={(e) => setForm({ ...form, maskingLevel: e.target.value })}
+              >
+                {MASKING_LEVELS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="grid grid-cols-4 gap-2 pt-1 text-xs">
               <label className="flex items-center gap-1.5 cursor-pointer">
                 <input type="checkbox" checked={form.canCreate} onChange={(e) => setForm({ ...form, canCreate: e.target.checked })} className="accent-brand" />
                 <span>Add</span>
@@ -606,7 +764,73 @@ export default function FormLineage({ tenantId, scopeEntity = "ALL", scopeCompan
             </div>
           </div>
 
-          <div className="pt-4 border-t border-hairline flex justify-end gap-2">
+          {/* 2. What Happens Here */}
+          <div className="p-3.5 rounded-sm bg-canvas border border-hairline space-y-3">
+            <div className="text-xs font-semibold text-ink-primary">2. What This Department Does</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <Select
+                label="Action"
+                value={form.stageAction}
+                onChange={(e) => setForm({ ...form, stageAction: e.target.value })}
+              >
+                {STAGE_ACTIONS.map((a) => (
+                  <option key={a.value} value={a.value}>
+                    {a.label}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                label="Data Format"
+                value={form.dataFormat}
+                onChange={(e) => setForm({ ...form, dataFormat: e.target.value })}
+              >
+                {DATA_FORMATS.map((fmt) => (
+                  <option key={fmt} value={fmt}>
+                    {fmt}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
+
+          {/* 3. Optional Extras (New Fields / External Users) */}
+          <button
+            type="button"
+            onClick={() => setIsExtraOpen((o) => !o)}
+            className="text-xs font-medium text-brand hover:underline"
+          >
+            {isExtraOpen ? "− Hide extra fields & external users" : "+ Add extra fields or external/non-campus users (Optional)"}
+          </button>
+
+          {isExtraOpen && (
+            <div className="p-3.5 rounded-sm bg-canvas border border-hairline space-y-3">
+              <Input
+                label="New Fields Added Here"
+                value={form.extraFields}
+                onChange={(e) => setForm({ ...form, extraFields: e.target.value })}
+                placeholder="e.g. Roll No, Exam Marks, Attendance"
+              />
+              <label className="flex items-center gap-2 text-xs font-medium text-ink-primary cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.allowsExternalUsers}
+                  onChange={(e) => setForm({ ...form, allowsExternalUsers: e.target.checked })}
+                  className="accent-brand"
+                />
+                <span>Allows External / Non-Campus Users (e.g. Canteen Guests)</span>
+              </label>
+              {form.allowsExternalUsers && (
+                <Input
+                  label="Who Can Be Added?"
+                  value={form.externalUserTypes}
+                  onChange={(e) => setForm({ ...form, externalUserTypes: e.target.value })}
+                  placeholder="e.g. Outside Visitors, Guest Parents"
+                />
+              )}
+            </div>
+          )}
+
+          <div className="sticky bottom-0 bg-surface pt-3 pb-1 border-t border-hairline flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setDrawerOpen(false)}>Cancel</Button>
             <Button type="submit">Save Stage Rules</Button>
           </div>

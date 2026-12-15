@@ -46,8 +46,8 @@ const FORM_TAB_MAP = {
   "07": { tab: "gov-collection", sub: "07" },
   "08": { tab: "gov-rules", sub: "08" },
   "09": { tab: "gov-rules", sub: "09" },
-  "10": { tab: "gov-rules", sub: "10" },
-  "11": { tab: "gov-rules", sub: "11" },
+  "10": { tab: "gov-data", sub: "10" },
+  "11": { tab: "privacy" },
   "12": { tab: "gov-rules", sub: "12" },
   "13": { tab: "notices" }
 };
