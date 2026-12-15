@@ -2,20 +2,6 @@
   "tables": {
     "dpdp_clients": [
       {
-        "tenant_id": "ASCII_GROUP",
-        "client_name": "ASCII Trail-Delegation ERP",
-        "entity_name": "ASCII Online Solutions Pvt. Ltd.",
-        "industry": "Enterprise ERP (HR, Payroll, Attendance & Task Delegation)",
-        "cin": "U72900MH2020PTC345678",
-        "pan": "AAACA1234D",
-        "dpo_name": "Gopal Gawas (Chief Compliance Officer)",
-        "dpo_email": "compliance@asciionline.com",
-        "dpo_phone": "+91 98200 11223",
-        "api_key": "dpdp_live_ascii_master_key_2026",
-        "status": "ACTIVE",
-        "created_at": "2026-11-25T23:30:17.000Z"
-      },
-      {
         "tenant_id": "ST_PETER_SCHOOL",
         "client_name": "St. Peter School",
         "entity_name": "St. Peter Educational Trust",
@@ -32,34 +18,6 @@
     ],
     "dpdp_entities": [
       {
-        "tenant_id": "ASCII_GROUP",
-        "entity_id": "ENT-01",
-        "entity_name": "ASCII Online Solutions Pvt. Ltd.",
-        "entity_type": "Company",
-        "registered_address": "Pune & Mumbai Operations Hub, Maharashtra, India",
-        "head_name": "Gopal Gawas",
-        "head_designation": "Chief Compliance Officer & Director",
-        "handles_minors_under_18": "Yes",
-        "privacy_contact_person": "Gopal Gawas (compliance@asciionline.com)",
-        "outsourced_agencies": "Google Firebase (FCM Push), SMTP Relay, Cloud Hosting",
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "entity_id": "ENT-02",
-        "entity_name": "St Peter School",
-        "entity_type": "Company",
-        "registered_address": "Mumbai",
-        "head_name": "NA",
-        "head_designation": "",
-        "handles_minors_under_18": "No",
-        "privacy_contact_person": "NA",
-        "outsourced_agencies": "",
-        "created_at": "2026-11-25T23:17:40.000Z",
-        "updated_at": "2026-11-25T23:17:40.000Z"
-      },
-      {
         "tenant_id": "ST_PETER_SCHOOL",
         "entity_id": "ENT-01",
         "entity_name": "St. Peter Educational Trust",
@@ -72,51 +30,23 @@
         "outsourced_agencies": "School Bus Transport Contractor, Razorpay Fee Gateway",
         "created_at": "2026-11-25T23:30:17.000Z",
         "updated_at": "2026-11-25T23:30:17.000Z"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "entity_id": "ENT-02",
+        "entity_name": "St. Peter Sports & Activity Wing",
+        "entity_type": "Trust",
+        "registered_address": "Bandra West, Mumbai",
+        "head_name": "Coach Victor Fernandes",
+        "head_designation": "Sports Director",
+        "handles_minors_under_18": "Yes",
+        "privacy_contact_person": "sports@stpeterschool.edu.in",
+        "outsourced_agencies": "",
+        "created_at": "2026-12-13T22:29:03.000Z",
+        "updated_at": "2026-12-13T22:29:03.000Z"
       }
     ],
     "dpdp_companies": [
-      {
-        "tenant_id": "ASCII_GROUP",
-        "company_id": "CMP-01",
-        "entity_id": "ENT-01",
-        "company_name": "ASCII Trail-Delegation ERP — Head Office",
-        "cin": "U72900MH2020PTC345678",
-        "pan": "AAACA1234D",
-        "branch_locations": "Pune HQ, Mumbai Branch",
-        "staff_permanent": 85,
-        "staff_contract": 20,
-        "staff_outsourced": 10,
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "company_id": "CMP-02",
-        "entity_id": "ENT-01",
-        "company_name": "ASCII ERP Client Support & Field Unit",
-        "cin": "U72900MH2020PTC345678",
-        "pan": "AAACA1234D",
-        "branch_locations": "Mumbai Regional Desk",
-        "staff_permanent": 25,
-        "staff_contract": 12,
-        "staff_outsourced": 5,
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "company_id": "CMP-03",
-        "entity_id": "ENT-02",
-        "company_name": "panchgani",
-        "cin": "na",
-        "pan": "",
-        "branch_locations": "na",
-        "staff_permanent": 0,
-        "staff_contract": 0,
-        "staff_outsourced": 0,
-        "created_at": "2026-11-25T23:18:06.000Z",
-        "updated_at": "2026-11-25T23:18:06.000Z"
-      },
       {
         "tenant_id": "ST_PETER_SCHOOL",
         "company_id": "CMP-01",
@@ -144,99 +74,23 @@
         "staff_outsourced": 14,
         "created_at": "2026-11-25T23:30:17.000Z",
         "updated_at": "2026-11-25T23:30:17.000Z"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "company_id": "CMP-03",
+        "entity_id": "ENT-02",
+        "company_name": "Sports Ground & Activity Hall",
+        "cin": null,
+        "pan": null,
+        "branch_locations": "Bandra Ground",
+        "staff_permanent": 0,
+        "staff_contract": 0,
+        "staff_outsourced": 0,
+        "created_at": "2026-12-13T22:29:03.000Z",
+        "updated_at": "2026-12-13T22:29:03.000Z"
       }
     ],
     "dpdp_departments": [
-      {
-        "tenant_id": "ASCII_GROUP",
-        "department_id": "DEP-01",
-        "department_name": "Core HR, PIM & Employee Onboarding",
-        "department_head_name": "Ramesh Sharma",
-        "department_head_email": "hr@asciionline.com",
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z",
-        "entity_id": "ENT-01",
-        "company_id": "CMP-01",
-        "staff_count": 14,
-        "locations": "Pune HQ",
-        "handles_personal_data": "Yes",
-        "uses_external_vendors": "Background Verification Agency"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "department_id": "DEP-02",
-        "department_name": "Payroll, Accounts & Statutory Filings",
-        "department_head_name": "Anita Deshmukh",
-        "department_head_email": "accounts@asciionline.com",
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z",
-        "entity_id": "ENT-01",
-        "company_id": "CMP-01",
-        "staff_count": 10,
-        "locations": "Pune HQ",
-        "handles_personal_data": "Yes",
-        "uses_external_vendors": "Banking ACH / PF Portal"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "department_id": "DEP-03",
-        "department_name": "Attendance, Leave & Field Operations",
-        "department_head_name": "Vikram Kulkarni",
-        "department_head_email": "ops@asciionline.com",
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z",
-        "entity_id": "ENT-01",
-        "company_id": "CMP-02",
-        "staff_count": 30,
-        "locations": "Pune HQ & Mumbai Branch",
-        "handles_personal_data": "Yes",
-        "uses_external_vendors": "None"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "department_id": "DEP-04",
-        "department_name": "Task Delegation, Activity Tracker & IT Security",
-        "department_head_name": "Tejas Sawant",
-        "department_head_email": "infosec@asciionline.com",
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z",
-        "entity_id": "ENT-01",
-        "company_id": "CMP-01",
-        "staff_count": 22,
-        "locations": "Pune HQ",
-        "handles_personal_data": "Yes",
-        "uses_external_vendors": "Google Firebase FCM, SMTP Email Relay"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "department_id": "DEP-05",
-        "department_name": "Accounts",
-        "department_head_name": "xyz",
-        "department_head_email": "web.developer3@cumballahillhighschool.org",
-        "created_at": "2026-11-25T23:27:17.000Z",
-        "updated_at": "2026-11-25T23:27:17.000Z",
-        "entity_id": "ENT-02",
-        "company_id": "CMP-03",
-        "staff_count": 0,
-        "locations": "",
-        "handles_personal_data": "Yes",
-        "uses_external_vendors": ""
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "department_id": "DEP-06",
-        "department_name": "IT",
-        "department_head_name": "zyx",
-        "department_head_email": "web.developer3@cumballahillhighschool.org",
-        "created_at": "2026-11-25T23:27:31.000Z",
-        "updated_at": "2026-11-25T23:27:31.000Z",
-        "entity_id": "ENT-02",
-        "company_id": "CMP-03",
-        "staff_count": 0,
-        "locations": "",
-        "handles_personal_data": "Yes",
-        "uses_external_vendors": ""
-      },
       {
         "tenant_id": "ST_PETER_SCHOOL",
         "department_id": "DEP-01",
@@ -296,69 +150,24 @@
         "locations": "Bus Yard",
         "handles_personal_data": "Yes",
         "uses_external_vendors": "SafeBus GPS Tracking"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "department_id": "DEP-05",
+        "department_name": "Sports & Events Office",
+        "department_head_name": "Coach Victor Fernandes",
+        "department_head_email": "sports@stpeterschool.edu.in",
+        "created_at": "2026-12-13T22:29:03.000Z",
+        "updated_at": "2026-12-13T22:29:03.000Z",
+        "entity_id": "ENT-02",
+        "company_id": "CMP-03",
+        "staff_count": null,
+        "locations": null,
+        "handles_personal_data": "Yes",
+        "uses_external_vendors": null
       }
     ],
     "dpdp_functions": [
-      {
-        "tenant_id": "ASCII_GROUP",
-        "function_id": "FN-001",
-        "department_id": "DEP-01",
-        "function_name": "Human resources, recruitment and joining formalities",
-        "exists_flag": 1,
-        "remarks": "Handles PIM onboarding, KYC & dependent info",
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z",
-        "entity_id": "ENT-01",
-        "company_id": "CMP-01"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "function_id": "FN-002",
-        "department_id": "DEP-02",
-        "function_name": "Payroll, provident fund, insurance and statutory compliance",
-        "exists_flag": 1,
-        "remarks": "Salary runs, PF/ESIC & Form 16 TDS",
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z",
-        "entity_id": "ENT-01",
-        "company_id": "CMP-01"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "function_id": "FN-003",
-        "department_id": "DEP-03",
-        "function_name": "Attendance, leave management and field operations",
-        "exists_flag": 1,
-        "remarks": "Biometric punch selfie, GPS attendance & sick leave medicals",
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z",
-        "entity_id": "ENT-01",
-        "company_id": "CMP-02"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "function_id": "FN-004",
-        "department_id": "DEP-04",
-        "function_name": "IT, systems, website, email and network administration",
-        "exists_flag": 1,
-        "remarks": "ERP auth_table RBAC, task delegation & activity logging",
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z",
-        "entity_id": "ENT-01",
-        "company_id": "CMP-01"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "function_id": "FN-005",
-        "department_id": "DEP-05",
-        "function_name": "payroll",
-        "exists_flag": 1,
-        "remarks": "",
-        "created_at": "2026-11-25T23:27:47.000Z",
-        "updated_at": "2026-11-25T23:27:47.000Z",
-        "entity_id": "ENT-02",
-        "company_id": "CMP-03"
-      },
       {
         "tenant_id": "ST_PETER_SCHOOL",
         "function_id": "FN-001",
@@ -406,77 +215,21 @@
         "updated_at": "2026-11-25T23:30:17.000Z",
         "entity_id": "ENT-01",
         "company_id": "CMP-02"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "function_id": "FN-005",
+        "department_id": "DEP-05",
+        "function_name": "Student Sports & Event Signup",
+        "exists_flag": 1,
+        "remarks": "Collects student name, age group & parent consent for events",
+        "created_at": "2026-12-13T22:29:03.000Z",
+        "updated_at": "2026-12-13T22:29:03.000Z",
+        "entity_id": "ENT-02",
+        "company_id": "CMP-03"
       }
     ],
     "dpdp_business_processes": [
-      {
-        "tenant_id": "ASCII_GROUP",
-        "process_id": "PRO-01",
-        "department_id": "DEP-01",
-        "process_name": "Employee Onboarding, KYC & PIM Profile (personal_table, contact_table)",
-        "process_description": "Collecting employee identity, contact, address, education, work experience, emergency contacts & dependents",
-        "risk_level": "HIGH",
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z",
-        "entity_id": "ENT-01",
-        "company_id": "CMP-01",
-        "function_id": "FN-001",
-        "frequency": "Daily",
-        "format": "Digital",
-        "involves_personal_data": "Yes",
-        "other_departments": "DEP-02"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "process_id": "PRO-02",
-        "department_id": "DEP-02",
-        "process_name": "Monthly Payroll Runs, Payslips & PF/ESIC (accounts_table, payroll_runs)",
-        "process_description": "Salary structure calculation, bank ACH payouts, Aadhaar/PAN verification, PF & Form 16 TDS compliance",
-        "risk_level": "CRITICAL",
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z",
-        "entity_id": "ENT-01",
-        "company_id": "CMP-01",
-        "function_id": "FN-002",
-        "frequency": "Monthly",
-        "format": "Digital",
-        "involves_personal_data": "Yes",
-        "other_departments": "DEP-01"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "process_id": "PRO-03",
-        "department_id": "DEP-03",
-        "process_name": "Biometric Selfie, GPS Attendance & Medical Leaves (attendance_table, leaves_2025)",
-        "process_description": "Geofenced punch-in lat/long, selfie verification, sick leave medical certificates in Medicals/",
-        "risk_level": "HIGH",
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z",
-        "entity_id": "ENT-01",
-        "company_id": "CMP-02",
-        "function_id": "FN-003",
-        "frequency": "Daily",
-        "format": "Digital",
-        "involves_personal_data": "Yes",
-        "other_departments": "DEP-01, DEP-02"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "process_id": "PRO-04",
-        "department_id": "DEP-04",
-        "process_name": "Task Delegation, Daily Reports & Multi-Tenant Auth (auth_table, erp_activity_log)",
-        "process_description": "JWT authentication, role allocation, task delegation notifications, daily report submissions & audit logs",
-        "risk_level": "MEDIUM",
-        "created_at": "2026-11-25T23:30:17.000Z",
-        "updated_at": "2026-11-25T23:30:17.000Z",
-        "entity_id": "ENT-01",
-        "company_id": "CMP-01",
-        "function_id": "FN-004",
-        "frequency": "Daily",
-        "format": "Digital",
-        "involves_personal_data": "Yes",
-        "other_departments": "DEP-01, DEP-03"
-      },
       {
         "tenant_id": "ST_PETER_SCHOOL",
         "process_id": "PRO-01",
@@ -544,6 +297,23 @@
         "format": "Digital",
         "involves_personal_data": "Yes",
         "other_departments": "DEP-01"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "process_id": "PRO-05",
+        "department_id": "DEP-05",
+        "process_name": "Annual Sports Day Registration",
+        "process_description": "Student event signup, fitness check & parent permission slip",
+        "risk_level": "MEDIUM",
+        "created_at": "2026-12-13T22:29:03.000Z",
+        "updated_at": "2026-12-13T22:29:03.000Z",
+        "entity_id": "ENT-02",
+        "company_id": "CMP-03",
+        "function_id": "FN-005",
+        "frequency": "Yearly",
+        "format": "Digital",
+        "involves_personal_data": "Yes",
+        "other_departments": null
       }
     ],
     "dpdp_applications": [
@@ -555,7 +325,9 @@
         "hosting_environment": "Cloud / On-Premise Node + React",
         "data_residency_country": "India",
         "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -565,7 +337,9 @@
         "hosting_environment": "Android / iOS + Express API",
         "data_residency_country": "India",
         "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -575,7 +349,9 @@
         "hosting_environment": "Internal Admin Network",
         "data_residency_country": "India",
         "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -585,7 +361,9 @@
         "hosting_environment": "Node.js Express + Socket.IO",
         "data_residency_country": "India",
         "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -595,7 +373,9 @@
         "hosting_environment": "Cloud India (Mumbai)",
         "data_residency_country": "India",
         "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -605,7 +385,9 @@
         "hosting_environment": "Android / iOS + Cloud India",
         "data_residency_country": "India",
         "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -615,7 +397,9 @@
         "hosting_environment": "School Admin Office PC",
         "data_residency_country": "India",
         "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       }
     ],
     "dpdp_storage_locations": [
@@ -627,7 +411,9 @@
         "geographic_location": "India (MySQL Host)",
         "encryption_at_rest": "AES_256_GCM",
         "access_control_mechanism": "JWT_AND_RBAC_MIDDLEWARE",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -637,7 +423,9 @@
         "geographic_location": "India (Isolated Tenant DBs)",
         "encryption_at_rest": "AES_256_GCM",
         "access_control_mechanism": "ENTITY_ID_POOL_ISOLATION",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -647,7 +435,9 @@
         "geographic_location": "India (Local / Server Volume)",
         "encryption_at_rest": "OS_LEVEL_ENCRYPTION",
         "access_control_mechanism": "AUTH_MIDDLEWARE_PROTECTED",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -657,7 +447,9 @@
         "geographic_location": "India (Mumbai)",
         "encryption_at_rest": "AES_256_GCM",
         "access_control_mechanism": "ROLE_BASED_PASSWORD",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -667,7 +459,9 @@
         "geographic_location": "Main Campus Office",
         "encryption_at_rest": "PHYSICAL_LOCK",
         "access_control_mechanism": "OFFICE_KEY_REGISTER",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       }
     ],
     "dpdp_collection_points": [
@@ -678,7 +472,9 @@
         "channel_type": "WEB_PORTAL",
         "is_notice_displayed": 1,
         "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -687,7 +483,9 @@
         "channel_type": "MOBILE_APP",
         "is_notice_displayed": 1,
         "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -696,7 +494,9 @@
         "channel_type": "INTERNAL_IMPORT",
         "is_notice_displayed": 1,
         "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -705,7 +505,9 @@
         "channel_type": "PAPER_FORM",
         "is_notice_displayed": 1,
         "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -714,7 +516,9 @@
         "channel_type": "WEB_PORTAL",
         "is_notice_displayed": 1,
         "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       }
     ],
     "dpdp_principal_categories": [
@@ -724,7 +528,9 @@
         "category_name": "Full-Time Employees & Supervisors",
         "is_minor_category": 0,
         "special_safeguards_required": 0,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -732,7 +538,9 @@
         "category_name": "Contractors, Interns & Job Applicants",
         "is_minor_category": 0,
         "special_safeguards_required": 0,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -740,7 +548,9 @@
         "category_name": "Employee Minor Dependents (< 18 Years, Sec 9)",
         "is_minor_category": 1,
         "special_safeguards_required": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -748,7 +558,9 @@
         "category_name": "Students (Under 18 Years — Sec 9 Minor)",
         "is_minor_category": 1,
         "special_safeguards_required": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -756,7 +568,9 @@
         "category_name": "Parents & Legal Guardians",
         "is_minor_category": 0,
         "special_safeguards_required": 0,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -764,7 +578,9 @@
         "category_name": "Teachers & School Staff",
         "is_minor_category": 0,
         "special_safeguards_required": 0,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       }
     ],
     "dpdp_data_catalog": [
@@ -901,56 +717,6 @@
     ],
     "dpdp_purposes": [
       {
-        "tenant_id": "ASCII_GROUP",
-        "purpose_id": "PUR-01",
-        "purpose_code": "ERP_AUTH_DELEGATION",
-        "purpose_description": "ERP login (auth_table), role-based access, task delegation & daily report tracking",
-        "lawful_basis": "EXPLICIT_CONSENT",
-        "is_mandatory": 1,
-        "retention_period_months": 36,
-        "created_at": "2026-11-25T23:30:17.000Z"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "purpose_id": "PUR-02",
-        "purpose_code": "PAYROLL_STATUTORY_PF_TDS",
-        "purpose_description": "Monthly salary disbursement, payslips, PF/ESIC & Form 16 TDS (accounts_table, payroll_runs)",
-        "lawful_basis": "EMPLOYMENT_SEC_7I",
-        "is_mandatory": 1,
-        "retention_period_months": 84,
-        "created_at": "2026-11-25T23:30:17.000Z"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "purpose_id": "PUR-03",
-        "purpose_code": "ATTENDANCE_BIOMETRIC_GPS",
-        "purpose_description": "Punch-in selfie verification & geofenced GPS attendance tracking (attendance_table)",
-        "lawful_basis": "EXPLICIT_CONSENT",
-        "is_mandatory": 0,
-        "retention_period_months": 3,
-        "created_at": "2026-11-25T23:30:17.000Z"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "purpose_id": "PUR-04",
-        "purpose_code": "MEDICAL_LEAVE_WELFARE",
-        "purpose_description": "Sick leave medical certificates (Medicals/) & emergency contact / dependent welfare",
-        "lawful_basis": "CERTAIN_LEGITIMATE_USES_SEC_7",
-        "is_mandatory": 0,
-        "retention_period_months": 12,
-        "created_at": "2026-11-25T23:30:17.000Z"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "purpose_id": "PUR-05",
-        "purpose_code": "TEST",
-        "purpose_description": "na",
-        "lawful_basis": "EXPLICIT_CONSENT",
-        "is_mandatory": 1,
-        "retention_period_months": 24,
-        "created_at": "2026-11-26T00:38:26.000Z"
-      },
-      {
         "tenant_id": "ST_PETER_SCHOOL",
         "purpose_id": "PUR-01",
         "purpose_code": "SCHOOL_ADMISSION_EDUCATION",
@@ -958,7 +724,9 @@
         "lawful_basis": "EXPLICIT_CONSENT",
         "is_mandatory": 1,
         "retention_period_months": 60,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -968,7 +736,9 @@
         "lawful_basis": "EXPLICIT_CONSENT",
         "is_mandatory": 1,
         "retention_period_months": 84,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -978,49 +748,12 @@
         "lawful_basis": "EXPLICIT_CONSENT",
         "is_mandatory": 0,
         "retention_period_months": 12,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       }
     ],
     "dpdp_notices": [
-      {
-        "tenant_id": "ASCII_GROUP",
-        "notice_id": "NOT-01",
-        "version_tag": "v1.0",
-        "language_code": "en",
-        "notice_title": "ASCII Trail-Delegation ERP Privacy Notice (DPDP Act 2023)",
-        "notice_body_markdown": "ASCII Trail-Delegation ERP processes employee KYC (Aadhaar, PAN, Bank Account), biometric/GPS attendance, leave medical records, and task delegation logs strictly for HR, payroll, and workplace operations under the Digital Personal Data Protection Act 2023. You may view your data, request correction or erasure, withdraw optional consents, or nominate a representative under Section 14.",
-        "dpo_name": "Gopal Gawas",
-        "dpo_email": "compliance@asciionline.com",
-        "dpo_phone": "+91 98200 11223",
-        "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "notice_id": "NOT-01",
-        "version_tag": "v1.0",
-        "language_code": "hi",
-        "notice_title": "ASCII Trail-Delegation ERP गोपनीयता सूचना (DPDP अधिनियम 2023)",
-        "notice_body_markdown": "ASCII Trail-Delegation ERP कर्मचारी KYC (आधार, पैन, बैंक खाता), बायोमेट्रिक/GPS उपस्थिति, अवकाश और कार्य प्रबंधन के लिए DPDP अधिनियम 2023 के तहत व्यक्तिगत डेटा संसाधित करता है। आपको डेटा देखने, सुधारने, हटाने या वैकल्पिक सहमति वापस लेने का अधिकार है।",
-        "dpo_name": "गोपाल गावस",
-        "dpo_email": "compliance@asciionline.com",
-        "dpo_phone": "+91 98200 11223",
-        "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
-      },
-      {
-        "tenant_id": "ASCII_GROUP",
-        "notice_id": "NOT-01",
-        "version_tag": "v1.0",
-        "language_code": "mr",
-        "notice_title": "ASCII Trail-Delegation ERP गोपनीयता सूचना (DPDP कायदा २०२३)",
-        "notice_body_markdown": "ASCII Trail-Delegation ERP कर्मचारी KYC (आधार, पॅन, बँक खाते), बायोमेट्रिक/GPS हजेरी आणि पेरोलसाठी DPDP कायदा २०२३ अंतर्गत वैयक्तिक डेटा प्रक्रिया करते. तुम्ही तुमचा डेटा पाहू शकता, दुरुस्त करू शकता किंवा ऐच्छिक संमती मागे घेऊ शकता.",
-        "dpo_name": "गोपाल गावस",
-        "dpo_email": "compliance@asciionline.com",
-        "dpo_phone": "+91 98200 11223",
-        "is_active": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
-      },
       {
         "tenant_id": "ST_PETER_SCHOOL",
         "notice_id": "NOT-01",
@@ -1063,22 +796,6 @@
     ],
     "dpdp_consent_records": [
       {
-        "consent_id": 1,
-        "tenant_id": "ASCII_GROUP",
-        "principal_id": "EMP_1001",
-        "notice_id": "NOT-01",
-        "notice_version": "v1.0",
-        "consent_status": "GIVEN",
-        "ip_address": "103.22.45.10",
-        "user_agent": "Trail-Delegation ERP Web/1.0",
-        "consent_signature_hash": "a3f5c71b98de24a1b8c0e2f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5",
-        "is_minor": 0,
-        "guardian_principal_id": null,
-        "given_at": "2026-11-25T23:30:17.000Z",
-        "withdrawn_at": "2026-11-25T01:46:42.000Z",
-        "withdrawal_reason": null
-      },
-      {
         "consent_id": 2,
         "tenant_id": "ST_PETER_SCHOOL",
         "principal_id": "STU_101",
@@ -1095,172 +812,39 @@
         "withdrawal_reason": null
       },
       {
-        "consent_id": 3,
-        "tenant_id": "ASCII_GROUP",
-        "principal_id": "USER_9594",
-        "notice_id": "NOT-01",
-        "notice_version": "v1.0",
-        "consent_status": "GIVEN",
-        "ip_address": "127.0.0.1",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
-        "consent_signature_hash": "0ec7ca14d40b2e187eb42d909850911fbb4453e2a488fc4741fba04406c44f3a",
-        "is_minor": 0,
-        "guardian_principal_id": null,
-        "given_at": "2026-11-25T01:46:29.000Z",
-        "withdrawn_at": null,
-        "withdrawal_reason": null
-      },
-      {
-        "consent_id": 4,
-        "tenant_id": "ASCII_GROUP",
-        "principal_id": "EMP_1002",
-        "notice_id": "NOT-01",
-        "notice_version": "v1.0",
-        "consent_status": "GIVEN",
-        "ip_address": "127.0.0.1",
-        "user_agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-IN) WindowsPowerShell/5.1.26100.10068",
-        "consent_signature_hash": "68e13f89c1207d4bac5c510404bb216652d283c4b7019311d710758eb967d6df",
-        "is_minor": 0,
-        "guardian_principal_id": null,
-        "given_at": "2026-11-26T00:29:24.000Z",
-        "withdrawn_at": null,
-        "withdrawal_reason": null
-      },
-      {
-        "consent_id": 5,
-        "tenant_id": "ASCII_GROUP",
-        "principal_id": "test11",
+        "consent_id": 12,
+        "tenant_id": "ST_PETER_SCHOOL",
+        "principal_id": "USER_0470",
         "notice_id": "NOT-01",
         "notice_version": "v1.0",
         "consent_status": "GIVEN",
         "ip_address": "127.0.0.1",
         "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
-        "consent_signature_hash": "780899c3386acdae1e93ac6f935b07112714ceb27a5d7480779a038935a130a1",
+        "consent_signature_hash": "693d96dc53edca70e5b5fa66db41fdab38c76c144be8f570b5ebd4397b8d2bf1",
         "is_minor": 0,
         "guardian_principal_id": null,
-        "given_at": "2026-11-26T00:34:33.000Z",
+        "given_at": "2026-12-09T23:54:00.000Z",
         "withdrawn_at": null,
         "withdrawal_reason": null
       },
       {
-        "consent_id": 6,
-        "tenant_id": "ASCII_GROUP",
-        "principal_id": "test11",
+        "consent_id": 13,
+        "tenant_id": "ST_PETER_SCHOOL",
+        "principal_id": "USER_9605",
         "notice_id": "NOT-01",
         "notice_version": "v1.0",
         "consent_status": "GIVEN",
         "ip_address": "127.0.0.1",
         "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
-        "consent_signature_hash": "4f9d6abbacbf83173725acd61f3b4a49cdb1a8dfba948b21898b6b6a3969fbee",
+        "consent_signature_hash": "c9a16e6bab666067c2ecfaabdee86848b5b4f7372dcb3fcb4720207586c4d1f0",
         "is_minor": 0,
         "guardian_principal_id": null,
-        "given_at": "2026-11-26T00:34:36.000Z",
-        "withdrawn_at": null,
-        "withdrawal_reason": null
-      },
-      {
-        "consent_id": 7,
-        "tenant_id": "ASCII_GROUP",
-        "principal_id": "test11",
-        "notice_id": "NOT-01",
-        "notice_version": "v1.0",
-        "consent_status": "GIVEN",
-        "ip_address": "127.0.0.1",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
-        "consent_signature_hash": "505f6c3aee0a49c84ad6b1b4747fc5b18e9a9382aa90579d5e97227c5cfe6243",
-        "is_minor": 0,
-        "guardian_principal_id": null,
-        "given_at": "2026-11-26T00:34:39.000Z",
-        "withdrawn_at": null,
-        "withdrawal_reason": null
-      },
-      {
-        "consent_id": 8,
-        "tenant_id": "ASCII_GROUP",
-        "principal_id": "EMP_002",
-        "notice_id": "NOT-01",
-        "notice_version": "v1.0",
-        "consent_status": "GIVEN",
-        "ip_address": "127.0.0.1",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
-        "consent_signature_hash": "91ea50b95c4c3126574f4eadfb6e79ef6db30827ef632b1ffee166e2f968180a",
-        "is_minor": 0,
-        "guardian_principal_id": null,
-        "given_at": "2026-11-26T00:39:52.000Z",
-        "withdrawn_at": null,
-        "withdrawal_reason": null
-      },
-      {
-        "consent_id": 9,
-        "tenant_id": "ASCII_GROUP",
-        "principal_id": "EMP_1002",
-        "notice_id": "NOT-01",
-        "notice_version": "v1.0",
-        "consent_status": "GIVEN",
-        "ip_address": "127.0.0.1",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
-        "consent_signature_hash": "aea4a5d00e59f5e32ca0d8276b290c46389815bc5031ca6867c4b1b51abf0e9a",
-        "is_minor": 0,
-        "guardian_principal_id": null,
-        "given_at": "2026-11-26T00:40:09.000Z",
-        "withdrawn_at": null,
-        "withdrawal_reason": null
-      },
-      {
-        "consent_id": 10,
-        "tenant_id": "ASCII_GROUP",
-        "principal_id": "EMP_1001",
-        "notice_id": "NOT-01",
-        "notice_version": "v1.0",
-        "consent_status": "GIVEN",
-        "ip_address": "127.0.0.1",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
-        "consent_signature_hash": "8ab0f2df47ca53c89ccb883d7afe51880a40917fb08ca767244c126bc25d1535",
-        "is_minor": 0,
-        "guardian_principal_id": null,
-        "given_at": "2026-11-26T00:40:45.000Z",
-        "withdrawn_at": null,
-        "withdrawal_reason": null
-      },
-      {
-        "consent_id": 11,
-        "tenant_id": "ASCII_GROUP",
-        "principal_id": "EMP_1003",
-        "notice_id": "NOT-01",
-        "notice_version": "v1.0",
-        "consent_status": "GIVEN",
-        "ip_address": "127.0.0.1",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
-        "consent_signature_hash": "cca66d1a90c0585cf65775579e620f8211e3a7ddc6620e6e282a2c7691bdca94",
-        "is_minor": 0,
-        "guardian_principal_id": null,
-        "given_at": "2026-11-26T00:40:51.000Z",
+        "given_at": "2026-12-09T23:54:09.000Z",
         "withdrawn_at": null,
         "withdrawal_reason": null
       }
     ],
     "dpdp_consent_items": [
-      {
-        "item_id": 1,
-        "consent_id": 1,
-        "purpose_id": "PUR-01",
-        "is_granted": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
-      },
-      {
-        "item_id": 2,
-        "consent_id": 1,
-        "purpose_id": "PUR-02",
-        "is_granted": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
-      },
-      {
-        "item_id": 3,
-        "consent_id": 1,
-        "purpose_id": "PUR-03",
-        "is_granted": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
-      },
       {
         "item_id": 4,
         "consent_id": 2,
@@ -1283,270 +867,46 @@
         "created_at": "2026-11-25T23:30:17.000Z"
       },
       {
-        "item_id": 7,
-        "consent_id": 3,
-        "purpose_id": "PUR-02",
-        "is_granted": 1,
-        "created_at": "2026-11-25T01:46:29.000Z"
-      },
-      {
-        "item_id": 8,
-        "consent_id": 3,
-        "purpose_id": "PUR-03",
-        "is_granted": 1,
-        "created_at": "2026-11-25T01:46:29.000Z"
-      },
-      {
-        "item_id": 9,
-        "consent_id": 4,
+        "item_id": 45,
+        "consent_id": 12,
         "purpose_id": "PUR-01",
         "is_granted": 1,
-        "created_at": "2026-11-26T00:29:24.000Z"
+        "created_at": "2026-12-09T23:54:00.000Z"
       },
       {
-        "item_id": 10,
-        "consent_id": 4,
+        "item_id": 46,
+        "consent_id": 12,
         "purpose_id": "PUR-02",
         "is_granted": 1,
-        "created_at": "2026-11-26T00:29:24.000Z"
+        "created_at": "2026-12-09T23:54:00.000Z"
       },
       {
-        "item_id": 11,
-        "consent_id": 4,
+        "item_id": 47,
+        "consent_id": 12,
         "purpose_id": "PUR-03",
-        "is_granted": 0,
-        "created_at": "2026-11-26T00:29:41.000Z"
+        "is_granted": 1,
+        "created_at": "2026-12-09T23:54:00.000Z"
       },
       {
-        "item_id": 12,
-        "consent_id": 4,
-        "purpose_id": "PUR-04",
-        "is_granted": 0,
-        "created_at": "2026-11-26T00:29:39.000Z"
-      },
-      {
-        "item_id": 13,
-        "consent_id": 5,
+        "item_id": 48,
+        "consent_id": 13,
         "purpose_id": "PUR-01",
         "is_granted": 1,
-        "created_at": "2026-11-26T00:34:33.000Z"
+        "created_at": "2026-12-09T23:54:09.000Z"
       },
       {
-        "item_id": 14,
-        "consent_id": 5,
+        "item_id": 49,
+        "consent_id": 13,
         "purpose_id": "PUR-02",
         "is_granted": 1,
-        "created_at": "2026-11-26T00:34:33.000Z"
+        "created_at": "2026-12-09T23:54:09.000Z"
       },
       {
-        "item_id": 15,
-        "consent_id": 5,
-        "purpose_id": "PUR-03",
-        "is_granted": 0,
-        "created_at": "2026-11-26T00:34:33.000Z"
-      },
-      {
-        "item_id": 16,
-        "consent_id": 5,
-        "purpose_id": "PUR-04",
-        "is_granted": 0,
-        "created_at": "2026-11-26T00:34:33.000Z"
-      },
-      {
-        "item_id": 17,
-        "consent_id": 6,
-        "purpose_id": "PUR-01",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:34:36.000Z"
-      },
-      {
-        "item_id": 18,
-        "consent_id": 6,
-        "purpose_id": "PUR-02",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:34:36.000Z"
-      },
-      {
-        "item_id": 19,
-        "consent_id": 6,
-        "purpose_id": "PUR-03",
-        "is_granted": 0,
-        "created_at": "2026-11-26T00:34:36.000Z"
-      },
-      {
-        "item_id": 20,
-        "consent_id": 6,
-        "purpose_id": "PUR-04",
-        "is_granted": 0,
-        "created_at": "2026-11-26T00:34:36.000Z"
-      },
-      {
-        "item_id": 21,
-        "consent_id": 7,
-        "purpose_id": "PUR-01",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:34:39.000Z"
-      },
-      {
-        "item_id": 22,
-        "consent_id": 7,
-        "purpose_id": "PUR-02",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:34:39.000Z"
-      },
-      {
-        "item_id": 23,
-        "consent_id": 7,
-        "purpose_id": "PUR-03",
-        "is_granted": 0,
-        "created_at": "2026-11-26T00:34:39.000Z"
-      },
-      {
-        "item_id": 24,
-        "consent_id": 7,
-        "purpose_id": "PUR-04",
-        "is_granted": 0,
-        "created_at": "2026-11-26T00:34:39.000Z"
-      },
-      {
-        "item_id": 25,
-        "consent_id": 8,
-        "purpose_id": "PUR-01",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:39:52.000Z"
-      },
-      {
-        "item_id": 26,
-        "consent_id": 8,
-        "purpose_id": "PUR-02",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:39:52.000Z"
-      },
-      {
-        "item_id": 27,
-        "consent_id": 8,
+        "item_id": 50,
+        "consent_id": 13,
         "purpose_id": "PUR-03",
         "is_granted": 1,
-        "created_at": "2026-11-26T00:39:52.000Z"
-      },
-      {
-        "item_id": 28,
-        "consent_id": 8,
-        "purpose_id": "PUR-04",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:39:52.000Z"
-      },
-      {
-        "item_id": 29,
-        "consent_id": 8,
-        "purpose_id": "PUR-05",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:39:52.000Z"
-      },
-      {
-        "item_id": 30,
-        "consent_id": 9,
-        "purpose_id": "PUR-01",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:09.000Z"
-      },
-      {
-        "item_id": 31,
-        "consent_id": 9,
-        "purpose_id": "PUR-02",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:09.000Z"
-      },
-      {
-        "item_id": 32,
-        "consent_id": 9,
-        "purpose_id": "PUR-03",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:09.000Z"
-      },
-      {
-        "item_id": 33,
-        "consent_id": 9,
-        "purpose_id": "PUR-04",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:09.000Z"
-      },
-      {
-        "item_id": 34,
-        "consent_id": 9,
-        "purpose_id": "PUR-05",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:09.000Z"
-      },
-      {
-        "item_id": 35,
-        "consent_id": 10,
-        "purpose_id": "PUR-01",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:45.000Z"
-      },
-      {
-        "item_id": 36,
-        "consent_id": 10,
-        "purpose_id": "PUR-02",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:45.000Z"
-      },
-      {
-        "item_id": 37,
-        "consent_id": 10,
-        "purpose_id": "PUR-03",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:45.000Z"
-      },
-      {
-        "item_id": 38,
-        "consent_id": 10,
-        "purpose_id": "PUR-04",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:45.000Z"
-      },
-      {
-        "item_id": 39,
-        "consent_id": 10,
-        "purpose_id": "PUR-05",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:45.000Z"
-      },
-      {
-        "item_id": 40,
-        "consent_id": 11,
-        "purpose_id": "PUR-01",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:51.000Z"
-      },
-      {
-        "item_id": 41,
-        "consent_id": 11,
-        "purpose_id": "PUR-02",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:52.000Z"
-      },
-      {
-        "item_id": 42,
-        "consent_id": 11,
-        "purpose_id": "PUR-03",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:52.000Z"
-      },
-      {
-        "item_id": 43,
-        "consent_id": 11,
-        "purpose_id": "PUR-04",
-        "is_granted": 1,
-        "created_at": "2026-11-26T00:40:52.000Z"
-      },
-      {
-        "item_id": 44,
-        "consent_id": 11,
-        "purpose_id": "PUR-05",
-        "is_granted": 0,
-        "created_at": "2026-11-26T00:43:07.000Z"
+        "created_at": "2026-12-09T23:54:09.000Z"
       }
     ],
     "dpdp_dsr_requests": [
@@ -1562,32 +922,6 @@
         "submitted_at": "2026-11-25T23:30:17.000Z",
         "resolved_at": null,
         "details": null
-      },
-      {
-        "request_id": "DSR-9012",
-        "tenant_id": "ASCII_GROUP",
-        "principal_id": "EMP_1001",
-        "request_type": "RIGHT_TO_ACCESS",
-        "request_status": "SUBMITTED",
-        "rejection_reason": null,
-        "export_file_url": null,
-        "sla_deadline": "2026-12-22T23:30:17.000Z",
-        "submitted_at": "2026-11-25T23:30:17.000Z",
-        "resolved_at": null,
-        "details": null
-      },
-      {
-        "request_id": "DSR-BA3D81C1",
-        "tenant_id": "ASCII_GROUP",
-        "principal_id": "EMP_1003",
-        "request_type": "RIGHT_TO_ACCESS",
-        "request_status": "SUBMITTED",
-        "rejection_reason": null,
-        "export_file_url": null,
-        "sla_deadline": "2026-12-26T06:13:31.877Z",
-        "submitted_at": "2026-11-26T06:13:31.877Z",
-        "details": {},
-        "created_at": "2026-11-26T06:13:31.877Z"
       }
     ],
     "dpdp_grievance_tickets": [
@@ -1596,17 +930,6 @@
         "tenant_id": "ST_PETER_SCHOOL",
         "principal_id": "PARENT_101",
         "complaint_summary": "Parent requested removal of student photo from school event gallery.",
-        "ticket_status": "OPEN",
-        "dpo_response_text": null,
-        "sla_deadline": "2026-12-24T23:30:17.000Z",
-        "submitted_at": "2026-11-25T23:30:17.000Z",
-        "resolved_at": null
-      },
-      {
-        "ticket_id": "GRV-3310",
-        "tenant_id": "ASCII_GROUP",
-        "principal_id": "EMP_1001",
-        "complaint_summary": "Requesting confirmation of 90-day selfie retention purge in attendance_table.",
         "ticket_status": "OPEN",
         "dpo_response_text": null,
         "sla_deadline": "2026-12-24T23:30:17.000Z",
@@ -1623,7 +946,9 @@
         "trigger_event": "PUNCH_CAPTURE",
         "disposal_action": "CRYPTOGRAPHIC_SHREDDING",
         "legal_hold_justification": null,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -1633,7 +958,9 @@
         "trigger_event": "EMPLOYEE_EXIT",
         "disposal_action": "ANONYMIZE_AND_ARCHIVE",
         "legal_hold_justification": null,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -1643,7 +970,9 @@
         "trigger_event": "LEAVE_APPROVAL",
         "disposal_action": "HARD_DELETE",
         "legal_hold_justification": null,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -1653,7 +982,9 @@
         "trigger_event": "ACADEMIC_YEAR_END",
         "disposal_action": "HARD_DELETE",
         "legal_hold_justification": null,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -1663,7 +994,9 @@
         "trigger_event": "STUDENT_LEAVING",
         "disposal_action": "ANONYMIZE_AND_ARCHIVE",
         "legal_hold_justification": null,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       }
     ],
     "dpdp_disposal_log": [],
@@ -1676,7 +1009,9 @@
         "data_element": "Aadhaar, Mobile & Attendance GPS",
         "access_permission": "READ_MASKED",
         "justification": "Operational supervision & attendance verification without exposing raw Aadhaar/mobile",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -1685,7 +1020,9 @@
         "data_element": "Bank Account, IFSC, PAN & Salary",
         "access_permission": "READ_UNMASKED",
         "justification": "Mandatory statutory processing for salary ACH & PF/TDS filings (logged in erp_activity_log)",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -1694,16 +1031,20 @@
         "data_element": "All Employee PII",
         "access_permission": "READ_MASKED",
         "justification": "System administration with audit-logged elevation required for unmasked view",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
         "matrix_id": "ACC-01",
         "role_name": "Class Teacher",
-        "data_element": "Student Name, Attendance & Parent Mobile",
+        "data_element": "Student Full Name & Date of Birth",
         "access_permission": "READ_MASKED",
         "justification": "Daily classroom attendance & parent call without exporting full student IDs",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-12-13T22:52:21.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -1712,7 +1053,9 @@
         "data_element": "Admission Files, Aadhaar & Medical Records",
         "access_permission": "READ_UNMASKED",
         "justification": "Official school board verification & student medical safety",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       }
     ],
     "dpdp_data_processors": [
@@ -1724,7 +1067,9 @@
         "dpa_signed": 1,
         "data_shared_categories": "Device FCM Token, Task Title, Employee ID",
         "country_hosted": "India / Global Cloud",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -1734,7 +1079,9 @@
         "dpa_signed": 1,
         "data_shared_categories": "Employee Email, Name, Notification Subject",
         "country_hosted": "India",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -1744,7 +1091,9 @@
         "dpa_signed": 1,
         "data_shared_categories": "Parent Name, Email, Mobile, Fee Amount",
         "country_hosted": "India",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -1754,7 +1103,9 @@
         "dpa_signed": 1,
         "data_shared_categories": "Student Name, Bus Route, Parent Mobile",
         "country_hosted": "India",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       }
     ],
     "dpdp_third_party_data": [
@@ -1765,7 +1116,9 @@
         "nominee_name": "Sunita Gawas",
         "relationship": "Spouse (Emergency Contact & Sec 14 Nominee)",
         "contact_phone": "+91 98200 44332",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -1774,7 +1127,9 @@
         "nominee_name": "Mrs. Meera Fernandes",
         "relationship": "Grandmother (Authorized School Pickup)",
         "contact_phone": "+91 98211 33221",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       }
     ],
     "dpdp_security_safeguards": [
@@ -1785,7 +1140,9 @@
         "control_type": "ENCRYPTION_AT_REST",
         "implementation_status": "DEPLOYED",
         "audit_frequency": "CONTINUOUS",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -1794,7 +1151,9 @@
         "control_type": "ACCESS_CONTROL",
         "implementation_status": "DEPLOYED",
         "audit_frequency": "CONTINUOUS",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -1803,7 +1162,9 @@
         "control_type": "AUDIT_LOGGING",
         "implementation_status": "DEPLOYED",
         "audit_frequency": "CONTINUOUS",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -1812,7 +1173,9 @@
         "control_type": "PHYSICAL_SECURITY",
         "implementation_status": "DEPLOYED",
         "audit_frequency": "QUARTERLY",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -1821,13 +1184,172 @@
         "control_type": "ENCRYPTION_AT_REST",
         "implementation_status": "DEPLOYED",
         "audit_frequency": "CONTINUOUS",
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-11-25T23:30:17.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
+      }
+    ],
+    "dpdp_users": [
+      {
+        "user_id": "superAdmin",
+        "full_name": "Gopal Gawas (Super Admin)",
+        "email": "admin@dpdp.local",
+        "password_hash": "2a6f962835e97dd6c6c84685f9f45d92:74f9f29c969963157398b8a59bac9c2cde2edd760cd63a33daf891af787e20f63c5b473cb60668411148fa75ad767895e494f1868f28cd9bd6c62369de09b857",
+        "role": "SUPER_ADMIN",
+        "assigned_entities": "[\"*\"]",
+        "is_active": 1,
+        "created_at": "2026-12-14T02:48:44.000Z",
+        "updated_at": "2026-12-14T02:48:44.000Z"
+      },
+      {
+        "user_id": "USR-01",
+        "full_name": "peter",
+        "email": "peter@gmail.com",
+        "password_hash": "d358cc9dcb64142cb18417d6f797cae6:749998bf5e37d2889e6cb3d607e3abd43fb5ec3fbd8a75e4cc7059ae50fe42757d1ff9fe0af723487a3865bc122d092026242fcc79e349911a183333bd26d893",
+        "role": "ENTITY_ADMIN",
+        "assigned_entities": "[\"ENT-01\"]",
+        "is_active": 1,
+        "created_at": "2026-12-14T02:52:49.000Z",
+        "updated_at": "2026-12-14T02:52:49.000Z"
+      }
+    ],
+    "dpdp_audit_logs": [
+      {
+        "log_id": "LOG-1797237866436-SF4C",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "LOGIN",
+        "module": "Auth Session",
+        "record_id": "superAdmin",
+        "details": "Gopal Gawas (Super Admin) (SUPER_ADMIN) signed in",
+        "created_at": "2026-12-14T03:14:26.000Z"
+      },
+      {
+        "log_id": "LOG-1797237899404-IUF3",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "LOGIN",
+        "module": "Auth Session",
+        "record_id": "superAdmin",
+        "details": "Gopal Gawas (Super Admin) (SUPER_ADMIN) signed in",
+        "created_at": "2026-12-14T03:14:59.000Z"
+      },
+      {
+        "log_id": "LOG-1797238131178-LFIH",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "LOGIN",
+        "module": "Auth Session",
+        "record_id": "superAdmin",
+        "details": "Gopal Gawas (Super Admin) (SUPER_ADMIN) signed in",
+        "created_at": "2026-12-14T03:18:51.000Z"
+      },
+      {
+        "log_id": "LOG-1797238151809-Z2DE",
+        "user_id": "USR-01",
+        "user_name": "peter",
+        "user_role": "ENTITY_ADMIN",
+        "entity_id": null,
+        "action_type": "LOGIN",
+        "module": "Auth Session",
+        "record_id": "USR-01",
+        "details": "peter (ENTITY_ADMIN) signed in",
+        "created_at": "2026-12-14T03:19:11.000Z"
+      },
+      {
+        "log_id": "LOG-1797238175319-CCZD",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "LOGOUT",
+        "module": "Auth Session",
+        "record_id": "SES-5660EAE463",
+        "details": "Gopal Gawas (Super Admin) logged out session SES-5660EAE463 (peter)",
+        "created_at": "2026-12-14T03:19:35.000Z"
+      },
+      {
+        "log_id": "LOG-1797238688891-CAIK",
+        "user_id": "USR-01",
+        "user_name": "peter",
+        "user_role": "ENTITY_ADMIN",
+        "entity_id": null,
+        "action_type": "LOGIN",
+        "module": "Auth Session",
+        "record_id": "USR-01",
+        "details": "peter (ENTITY_ADMIN) signed in",
+        "created_at": "2026-12-14T03:28:08.000Z"
+      },
+      {
+        "log_id": "LOG-1797238692570-PY7T",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "LOGOUT",
+        "module": "Auth Session",
+        "record_id": "SES-27C31F0F31",
+        "details": "Gopal Gawas (Super Admin) logged out session SES-27C31F0F31 (peter)",
+        "created_at": "2026-12-14T03:28:12.000Z"
+      },
+      {
+        "log_id": "LOG-1797238819683-NJ1U",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "UPDATE",
+        "module": "Dropdown Masters",
+        "record_id": "Entity Types",
+        "details": "Updated \"Others\" → \"Other\" in Entity Types (GLOBAL)",
+        "created_at": "2026-12-14T09:00:19.683Z"
+      }
+    ],
+    "dpdp_sessions": [
+      {
+        "session_id": "SES-27C31F0F31",
+        "user_id": "USR-01",
+        "user_name": "peter",
+        "user_role": "ENTITY_ADMIN",
+        "assigned_entities": "[\"ENT-01\"]",
+        "is_active": 0,
+        "revoked_at": "2026-12-14T03:28:12.000Z",
+        "revoked_by": "superAdmin",
+        "created_at": "2026-12-14T03:28:12.000Z"
+      },
+      {
+        "session_id": "SES-5660EAE463",
+        "user_id": "USR-01",
+        "user_name": "peter",
+        "user_role": "ENTITY_ADMIN",
+        "assigned_entities": "[\"ENT-01\"]",
+        "is_active": 0,
+        "revoked_at": "2026-12-14T03:19:35.000Z",
+        "revoked_by": "superAdmin",
+        "created_at": "2026-12-14T03:19:35.000Z"
+      },
+      {
+        "session_id": "SES-F91ACDF043",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "assigned_entities": "[\"*\"]",
+        "is_active": 1,
+        "revoked_at": null,
+        "revoked_by": null,
+        "created_at": "2026-12-14T03:18:51.000Z"
       }
     ]
   },
   "autoInc": {
-    "dpdp_consent_records": 12,
-    "dpdp_consent_items": 45,
+    "dpdp_consent_records": 4,
+    "dpdp_consent_items": 9,
     "dpdp_disposal_log": 1
   }
 }

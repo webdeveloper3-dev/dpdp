@@ -1,0 +1,167 @@
+import React, { useEffect, useState } from "react";
+import { API_BASE } from "../../config";
+import { nextId } from "../../utils/id";
+import { getMasterOptions } from "../../utils/masterStore";
+import { useToast } from "../ui/Toast";
+import Drawer from "../ui/Drawer";
+import Button from "../ui/Button";
+import Input from "../ui/Input";
+import Select from "../ui/Select";
+import Badge from "../ui/Badge";
+import EmptyState from "../ui/EmptyState";
+import { Plus, Search, Pencil, Trash2, Database, AppWindow, HardDrive, FolderKanban, Users, Shield } from "lucide-react";
+
+export default function Form03Detail({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
+  const { addToast } = useToast();
+  const [apps, setApps] = useState([]);
+  const [search, setSearch] = useState("");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [newApp, setNewApp] = useState({ name: "", type: "Web Application", hosting: "Cloud (AWS Mumbai)", residency: "India", vendor: "" });
+
+  const load = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/dpdp/ropa/application?tenant_id=${tenantId}`);
+      const j = await res.json();
+      if (j.success) setApps(j.items);
+    } catch (e) {}
+  };
+  useEffect(() => { load(); }, [tenantId]);
+
+  const openCreate = () => {
+    setEditingId(null);
+    setNewApp({ name: "", type: "Web Application", hosting: "Cloud (AWS Mumbai)", residency: "India", vendor: "" });
+    setDrawerOpen(true);
+  };
+
+  const startEdit = (a) => {
+    setEditingId(a.app_id);
+    setNewApp({
+      name: a.app_name || "",
+      type: a.app_type || "Web Application",
+      hosting: a.hosting_environment || "",
+      residency: a.data_residency_country || "India",
+      vendor: a.vendor_legal_name || ""
+    });
+    setDrawerOpen(true);
+  };
+
+  const handleAdd = async (e) => {
+    e.preventDefault();
+    const aid = editingId || nextId(apps, 'app_id', 'APP-');
+    await fetch(`${API_BASE}/dpdp/ropa/application`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tenant_id: tenantId,
+          entity_id: scopeEntity !== "ALL" ? scopeEntity : "ENT-01",
+          company_id: scopeCompany !== "ALL" ? scopeCompany : "CMP-01",
+        app_id: aid,
+        app_name: newApp.name,
+        app_type: newApp.type,
+        hosting_environment: newApp.hosting,
+        data_residency_country: newApp.residency,
+        vendor_legal_name: newApp.vendor || "In-House"
+      })
+    });
+    addToast(`Application ${aid} saved`, "success");
+    setDrawerOpen(false);
+    setEditingId(null);
+    load();
+  };
+
+  const handleDelete = async (aid) => {
+    if (!confirm(`Delete Application ${aid}?`)) return;
+    await fetch(`${API_BASE}/dpdp/ropa/application/${aid}?tenant_id=${tenantId}`, { method: "DELETE" });
+    addToast(`Application ${aid} deleted`, "info");
+    load();
+  };
+
+  const filtered = apps.filter(a => (scopeEntity === "ALL" || (a.entity_id || "ENT-01") === scopeEntity) && (scopeCompany === "ALL" || (a.company_id || "CMP-01") === scopeCompany)).filter(a =>
+    !search.trim() ||
+    a.app_name?.toLowerCase().includes(search.toLowerCase()) ||
+    a.app_id?.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-hairline">
+        <div>
+          <h3 className="text-[15px] font-semibold text-ink-primary">Applications &amp; Systems</h3>
+          <p className="text-[12.5px] text-ink-muted">Document software apps, portals, spreadsheets, and APIs that process personal data.</p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search applications..."
+              className="h-8 pl-8 pr-3 w-48 rounded-md bg-canvas border border-hairline text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand"
+            />
+          </div>
+          <Button size="sm" onClick={openCreate}>
+            <Plus className="w-3.5 h-3.5" />
+            Add System
+          </Button>
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState icon={AppWindow} title="No applications registered" description="Add web portals, mobile apps, or accounting software." actionLabel="+ Add System" onAction={openCreate} />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13.5px]">
+            <thead className="bg-subtle/70 text-[11.5px] uppercase tracking-wider text-ink-muted border-b border-hairline">
+              <tr>
+                <th className="py-3 px-4 font-semibold">App ID</th>
+                <th className="py-3 px-4 font-semibold">Application Name</th>
+                <th className="py-3 px-4 font-semibold">Type</th>
+                <th className="py-3 px-4 font-semibold">Hosting</th>
+                <th className="py-3 px-4 font-semibold">Residency</th>
+                <th className="py-3 px-4 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-hairline">
+              {filtered.map(a => (
+                <tr key={a.app_id} className="hover:bg-hover/70 transition-colors">
+                  <td className="py-3 px-4 font-mono text-[12px] font-medium text-brand">{a.app_id}</td>
+                  <td className="py-3 px-4 font-medium text-ink-primary">{a.app_name}</td>
+                  <td className="py-3 px-4 text-ink-secondary">{a.app_type}</td>
+                  <td className="py-3 px-4 text-ink-secondary">{a.hosting_environment}</td>
+                  <td className="py-3 px-4"><Badge variant="success">{a.data_residency_country || "India"}</Badge></td>
+                  <td className="py-3 px-4 text-right">
+                    <div className="inline-flex items-center gap-1">
+                      <button type="button" onClick={() => startEdit(a)} aria-label="Edit" className="p-1.5 rounded-md text-ink-muted hover:text-ink-primary hover:bg-subtle transition-colors">
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button type="button" onClick={() => handleDelete(a.app_id)} aria-label="Delete" className="p-1.5 rounded-md text-ink-muted hover:text-rose-600 hover:bg-rose-500/10 transition-colors">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editingId ? `Edit System (${editingId})` : "Register Application / System"} subtitle="Form 03 • Applications & Systems">
+        <form onSubmit={handleAdd} className="space-y-4">
+          <Input label="Application / System Name *" required value={newApp.name} onChange={e => setNewApp({ ...newApp, name: e.target.value })} placeholder="e.g. School ERP Portal" />
+          <Select label="System Type" value={newApp.type} onChange={e => setNewApp({ ...newApp, type: e.target.value })}>
+            {getMasterOptions("systemTypes").map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
+          </Select>
+          <Input label="Hosting Environment" value={newApp.hosting} onChange={e => setNewApp({ ...newApp, hosting: e.target.value })} placeholder="e.g. Cloud India (Mumbai)" />
+          <Input label="Data Residency" value={newApp.residency} onChange={e => setNewApp({ ...newApp, residency: e.target.value })} placeholder="e.g. India" />
+          <div className="pt-4 border-t border-hairline flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>Cancel</Button>
+            <Button type="submit">{editingId ? "Save Changes" : "Register System"}</Button>
+          </div>
+        </form>
+      </Drawer>
+    </div>
+  );
+}
+

@@ -48,6 +48,19 @@ class ClientController {
     }
   }
 
+  async update(req, res, next) {
+    try {
+      const { tenantId } = req.params;
+      const updated = await clientService.updateClient(tenantId, req.body);
+      if (!updated) {
+        return res.status(404).json({ success: false, message: "Client not found" });
+      }
+      return res.json({ success: true, message: `Client ${tenantId} updated`, client: updated });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async remove(req, res, next) {
     try {
       const { tenantId } = req.params;

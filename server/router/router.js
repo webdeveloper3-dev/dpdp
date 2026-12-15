@@ -13,6 +13,10 @@ const grievanceRouter = require("./grievance.router");
 const breachRouter = require("./breach.router");
 const ropaRouter = require("./ropa.router");
 const cryptoRouter = require("./crypto.router");
+const authRouter = require("./auth.router");
+const usersRouter = require("./users.router");
+const logsRouter = require("./logs.router");
+const { attachUser, enforceRopaPermissions, auditRopaMutation, auditMutation } = require("../middleware/auth.middleware");
 
 const router = express.Router();
 
@@ -28,13 +32,16 @@ router.get("/health", (req, res) => {
 });
 
 // DPDP Sub-Routers
-router.use("/dpdp/clients", clientRouter);
-router.use("/dpdp/notice", noticeRouter);
-router.use("/dpdp/consent", consentRouter);
-router.use("/dpdp/dsr", dsrRouter);
-router.use("/dpdp/grievance", grievanceRouter);
-router.use("/dpdp/breach", breachRouter);
-router.use("/dpdp/ropa", ropaRouter);
-router.use("/dpdp/crypto", cryptoRouter);
+router.use("/dpdp/auth", authRouter);
+router.use("/dpdp/users", usersRouter);
+router.use("/dpdp/logs", logsRouter);
+router.use("/dpdp/clients", attachUser, auditMutation("Client Roster"), clientRouter);
+router.use("/dpdp/notice", attachUser, auditMutation("Notices & Languages"), noticeRouter);
+router.use("/dpdp/consent", attachUser, auditMutation("Consent Management"), consentRouter);
+router.use("/dpdp/dsr", attachUser, auditMutation("DSR & Grievances"), dsrRouter);
+router.use("/dpdp/grievance", attachUser, auditMutation("DSR & Grievances"), grievanceRouter);
+router.use("/dpdp/breach", attachUser, auditMutation("72-Hr Breach Triage"), breachRouter);
+router.use("/dpdp/ropa", attachUser, enforceRopaPermissions, auditRopaMutation, ropaRouter);
+router.use("/dpdp/crypto", attachUser, auditMutation("Crypto Sandbox"), cryptoRouter);
 
 module.exports = router;

@@ -1,5 +1,28 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  Building2,
+  Building,
+  Users,
+  Layers,
+  GitBranch,
+  ChevronRight,
+  ArrowLeft,
+  Plus,
+  Search,
+  Pencil,
+  Trash2
+} from "lucide-react";
 import { API_BASE } from "../config";
+import { getMasterOptions } from "../utils/masterStore";
+import { canCreateOrEdit, canDeleteRecords, isEntityAllowed } from "../utils/auth";
+import Button from "./ui/Button";
+import Badge from "./ui/Badge";
+import Input from "./ui/Input";
+import Select from "./ui/Select";
+import Drawer from "./ui/Drawer";
+import EmptyState from "./ui/EmptyState";
+import { SkeletonTable } from "./ui/Skeleton";
+import { useToast } from "./ui/Toast";
 
 function nextCode(items, field, prefix, pad = 2) {
   const maxNum = (items || []).reduce((max, item) => {
@@ -9,808 +32,855 @@ function nextCode(items, field, prefix, pad = 2) {
   return prefix + (maxNum + 1).toString().padStart(pad, "0");
 }
 
-export default function Form01Hierarchy({ tenantId, onChanged }) {
-  const [subTab, setSubTab] = useState("entity"); // entity | company | department | function | process
+export default function Form01Hierarchy({ tenantId, currentUser, onChanged, controlledLevel, onLevelChange, initialRouteIds, onContextChange }) {
+  const { addToast } = useToast();
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+
+  // Drill-down level: "entity" -> "company" -> "department" -> "function" -> "process"
+  const [internalLevel, setInternalLevel] = useState("entity");
+  const level = controlledLevel || internalLevel;
+  const isSuperAdmin = currentUser?.role === "SUPER_ADMIN";
+  const allowWrite = canCreateOrEdit(currentUser) && (level !== "entity" || isSuperAdmin);
+  const allowDelete = canDeleteRecords(currentUser) && (level !== "entity" || isSuperAdmin);
+  const setLevel = (next) => {
+    setInternalLevel(next);
+    onLevelChange?.(next);
+  };
+  const [selEnt, setSelEnt] = useState(null);
+  const [selCmp, setSelCmp] = useState(null);
+  const [selDep, setSelDep] = useState(null);
+  const [selFn, setSelFn] = useState(null);
+
   const [entities, setEntities] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [depts, setDepts] = useState([]);
   const [functions, setFunctions] = useState([]);
   const [procs, setProcs] = useState([]);
 
-  // Active Entity & Company Scope (strict company-wise isolation)
-  const [activeEntity, setActiveEntity] = useState("ALL");
-  const [activeCompany, setActiveCompany] = useState("ALL");
+  // Drawer & optional fields state
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [showMore, setShowMore] = useState(false);
+  const [editId, setEditId] = useState(null);
 
-  // Edit IDs
-  const [editEntId, setEditEntId] = useState(null);
-  const [editCmpId, setEditCmpId] = useState(null);
-  const [editDepId, setEditDepId] = useState(null);
-  const [editFnId, setEditFnId] = useState(null);
-  const [editProId, setEditProId] = useState(null);
-
-  // Forms state
   const [entForm, setEntForm] = useState({
     name: "", type: "Company", address: "", headName: "", headDesig: "", minors: "No", privacyContact: "", outsourced: ""
   });
   const [cmpForm, setCmpForm] = useState({
-    entityId: "ENT-01", name: "", cin: "", pan: "", locations: "", perm: 0, contract: 0, outsourced: 0
+    entityId: "", name: "", cin: "", pan: "", locations: "", perm: 0, contract: 0, outsourced: 0
   });
   const [depForm, setDepForm] = useState({
-    entityId: "ENT-01", companyId: "CMP-01", name: "", head: "", email: "", staff: 0, locations: "", handlesPii: "Yes", vendors: ""
+    entityId: "", companyId: "", name: "", head: "", email: "", staff: 0, locations: "", handlesPii: "Yes", vendors: ""
   });
   const [fnForm, setFnForm] = useState({
-    deptId: "DEP-01", name: "", exists: true, remarks: ""
+    deptId: "", name: "", exists: true, remarks: ""
   });
   const [proForm, setProForm] = useState({
-    entityId: "ENT-01", companyId: "CMP-01", deptId: "DEP-01", fnId: "FN-001", name: "", desc: "", frequency: "Daily", format: "Digital", involvesPii: "Yes", otherDepts: "", risk: "HIGH"
+    entityId: "", companyId: "", deptId: "", fnId: "", name: "", desc: "", frequency: "Daily", format: "Digital", involvesPii: "Yes", otherDepts: "", risk: "HIGH"
   });
 
   const loadAll = async () => {
+    setLoading(true);
     try {
       const [rE, rC, rD, rF, rP] = await Promise.all([
-        fetch(`${API_BASE}/dpdp/ropa/entity?tenant_id=${tenantId}`).then(r => r.json()),
-        fetch(`${API_BASE}/dpdp/ropa/company?tenant_id=${tenantId}`).then(r => r.json()),
-        fetch(`${API_BASE}/dpdp/ropa/department?tenant_id=${tenantId}`).then(r => r.json()),
-        fetch(`${API_BASE}/dpdp/ropa/function?tenant_id=${tenantId}`).then(r => r.json()),
-        fetch(`${API_BASE}/dpdp/ropa/process?tenant_id=${tenantId}`).then(r => r.json())
+        fetch(`${API_BASE}/dpdp/ropa/entity?tenant_id=${tenantId}`).then((r) => r.json()),
+        fetch(`${API_BASE}/dpdp/ropa/company?tenant_id=${tenantId}`).then((r) => r.json()),
+        fetch(`${API_BASE}/dpdp/ropa/department?tenant_id=${tenantId}`).then((r) => r.json()),
+        fetch(`${API_BASE}/dpdp/ropa/function?tenant_id=${tenantId}`).then((r) => r.json()),
+        fetch(`${API_BASE}/dpdp/ropa/process?tenant_id=${tenantId}`).then((r) => r.json())
       ]);
-      const eItems = rE.success ? rE.items : [];
+      const eItems = (rE.success ? rE.items : []).filter((e) => isEntityAllowed(currentUser, e.entity_id));
       const cItems = rC.success ? rC.items : [];
       const dItems = rD.success ? rD.items : [];
       const fItems = rF.success ? rF.items : [];
       const pItems = rP.success ? rP.items : [];
-
       setEntities(eItems);
       setCompanies(cItems);
       setDepts(dItems);
       setFunctions(fItems);
       setProcs(pItems);
 
-      if (eItems.length > 0 && !eItems.some(x => x.entity_id === cmpForm.entityId)) {
-        setCmpForm(prev => ({ ...prev, entityId: eItems[0].entity_id }));
-        setDepForm(prev => ({ ...prev, entityId: eItems[0].entity_id }));
-        setProForm(prev => ({ ...prev, entityId: eItems[0].entity_id }));
+      if (initialRouteIds) {
+        if (initialRouteIds.orgEnt) setSelEnt(eItems.find(x => x.entity_id === initialRouteIds.orgEnt) || null);
+        if (initialRouteIds.orgCmp) setSelCmp(cItems.find(x => x.company_id === initialRouteIds.orgCmp) || null);
+        if (initialRouteIds.orgDep) setSelDep(dItems.find(x => x.department_id === initialRouteIds.orgDep) || null);
+        if (initialRouteIds.orgFn) setSelFn(fItems.find(x => x.function_id === initialRouteIds.orgFn) || null);
       }
-      if (cItems.length > 0 && !cItems.some(x => x.company_id === depForm.companyId)) {
-        setDepForm(prev => ({ ...prev, companyId: cItems[0].company_id }));
-        setProForm(prev => ({ ...prev, companyId: cItems[0].company_id }));
-      }
-      if (dItems.length > 0 && !dItems.some(x => x.department_id === fnForm.deptId)) {
-        setFnForm(prev => ({ ...prev, deptId: dItems[0].department_id }));
-        setProForm(prev => ({ ...prev, deptId: dItems[0].department_id }));
-      }
-      if (fItems.length > 0 && !fItems.some(x => x.function_id === proForm.fnId)) {
-        setProForm(prev => ({ ...prev, fnId: fItems[0].function_id }));
-      }
-    } catch (_) {}
+    } catch (_) {
+      addToast("Failed to load organization hierarchy", "error");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
+    setSearch("");
     loadAll();
   }, [tenantId]);
 
-  // Sync active scope into creation forms when user picks an Entity or Company
   useEffect(() => {
-    const targetEnt = activeEntity !== "ALL" ? activeEntity : entities[0]?.entity_id || "ENT-01";
-    const matchingCompanies = companies.filter(c => c.entity_id === targetEnt);
-    const targetCmp = activeCompany !== "ALL" ? activeCompany : matchingCompanies[0]?.company_id || companies[0]?.company_id || "CMP-01";
-    const matchingDepts = depts.filter(d => d.company_id === targetCmp);
-    const targetDep = matchingDepts[0]?.department_id || depts[0]?.department_id || "DEP-01";
-    const matchingFns = functions.filter(f => f.department_id === targetDep);
-    const targetFn = matchingFns[0]?.function_id || functions[0]?.function_id || "FN-001";
+    if (!initialRouteIds || entities.length === 0) return;
+    const targetEnt = initialRouteIds.orgEnt ? entities.find((x) => x.entity_id === initialRouteIds.orgEnt) || null : null;
+    const targetCmp = initialRouteIds.orgCmp ? companies.find((x) => x.company_id === initialRouteIds.orgCmp) || null : null;
+    const targetDep = initialRouteIds.orgDep ? depts.find((x) => x.department_id === initialRouteIds.orgDep) || null : null;
+    const targetFn = initialRouteIds.orgFn ? functions.find((x) => x.function_id === initialRouteIds.orgFn) || null : null;
 
-    if (!editCmpId) setCmpForm(prev => ({ ...prev, entityId: targetEnt }));
-    if (!editDepId) setDepForm(prev => ({ ...prev, entityId: targetEnt, companyId: targetCmp }));
-    if (!editFnId) setFnForm(prev => ({ ...prev, deptId: targetDep }));
-    if (!editProId) setProForm(prev => ({ ...prev, entityId: targetEnt, companyId: targetCmp, deptId: targetDep, fnId: targetFn }));
-  }, [activeEntity, activeCompany, entities.length, companies.length, depts.length, functions.length]);
+    if ((selEnt?.entity_id || null) !== (targetEnt?.entity_id || null)) setSelEnt(targetEnt);
+    if ((selCmp?.company_id || null) !== (targetCmp?.company_id || null)) setSelCmp(targetCmp);
+    if ((selDep?.department_id || null) !== (targetDep?.department_id || null)) setSelDep(targetDep);
+    if ((selFn?.function_id || null) !== (targetFn?.function_id || null)) setSelFn(targetFn);
+  }, [initialRouteIds?.orgEnt, initialRouteIds?.orgCmp, initialRouteIds?.orgDep, initialRouteIds?.orgFn]);
+
+  useEffect(() => {
+    onContextChange?.({ ent: selEnt, cmp: selCmp, dep: selDep, fn: selFn });
+  }, [selEnt, selCmp, selDep, selFn]);
 
   const reloadAndNotify = async () => {
     await loadAll();
     onChanged?.();
   };
 
-  // ---- Handlers: Entity ----
-  const saveEntity = async (e) => {
+  // Navigation helpers
+  const goToEntityLevel = () => {
+    setLevel("entity");
+    setSelEnt(null);
+    setSelCmp(null);
+    setSelDep(null);
+    setSelFn(null);
+    setSearch("");
+  };
+
+  const openEntity = (ent) => {
+    setSelEnt(ent);
+    setSelCmp(null);
+    setSelDep(null);
+    setSelFn(null);
+    setLevel("company");
+    setSearch("");
+  };
+
+  const openCompany = (cmp) => {
+    setSelCmp(cmp);
+    setSelDep(null);
+    setSelFn(null);
+    setLevel("department");
+    setSearch("");
+  };
+
+  const openDepartment = (dep) => {
+    setSelDep(dep);
+    setSelFn(null);
+    setLevel("function");
+    setSearch("");
+  };
+
+  const openFunction = (fn) => {
+    setSelFn(fn);
+    setLevel("process");
+    setSearch("");
+  };
+
+  const goBackOne = () => {
+    if (level === "process") openDepartment(selDep);
+    else if (level === "function") openCompany(selCmp);
+    else if (level === "department") openEntity(selEnt);
+    else if (level === "company") goToEntityLevel();
+  };
+
+  // Open Create Drawer
+  const openCreate = () => {
+    setEditId(null);
+    setShowMore(false);
+    if (level === "entity") {
+      setEntForm({ name: "", type: "Company", address: "", headName: "", headDesig: "", minors: "No", privacyContact: "", outsourced: "" });
+    } else if (level === "company") {
+      setCmpForm({ entityId: selEnt?.entity_id || entities[0]?.entity_id || "", name: "", cin: "", pan: "", locations: "", perm: 0, contract: 0, outsourced: 0 });
+    } else if (level === "department") {
+      setDepForm({ entityId: selEnt?.entity_id || "", companyId: selCmp?.company_id || "", name: "", head: "", email: "", staff: 0, locations: "", handlesPii: "Yes", vendors: "" });
+    } else if (level === "function") {
+      setFnForm({ deptId: selDep?.department_id || "", name: "", exists: true, remarks: "" });
+    } else if (level === "process") {
+      setProForm({
+        entityId: selEnt?.entity_id || "",
+        companyId: selCmp?.company_id || "",
+        deptId: selDep?.department_id || "",
+        fnId: selFn?.function_id || "",
+        name: "",
+        desc: "",
+        frequency: "Daily",
+        format: "Digital",
+        involvesPii: "Yes",
+        otherDepts: "",
+        risk: "HIGH"
+      });
+    }
+    setDrawerOpen(true);
+  };
+
+  // Save Handlers
+  const handleSave = async (e) => {
     e.preventDefault();
-    const id = editEntId || nextCode(entities, "entity_id", "ENT-");
-    await fetch(`${API_BASE}/dpdp/ropa/entity`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tenant_id: tenantId,
-        entity_id: id,
-        entity_name: entForm.name,
-        entity_type: entForm.type,
-        registered_address: entForm.address,
-        head_name: entForm.headName,
-        head_designation: entForm.headDesig,
-        handles_minors_under_18: entForm.minors,
-        privacy_contact_person: entForm.privacyContact,
-        outsourced_agencies: entForm.outsourced
-      })
-    });
-    setEditEntId(null);
-    setEntForm({ name: "", type: "Company", address: "", headName: "", headDesig: "", minors: "No", privacyContact: "", outsourced: "" });
-    reloadAndNotify();
+    try {
+      if (level === "entity") {
+        const id = editId || nextCode(entities, "entity_id", "ENT-");
+        const res = await fetch(`${API_BASE}/dpdp/ropa/entity`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tenant_id: tenantId,
+            entity_id: id,
+            entity_name: entForm.name,
+            entity_type: entForm.type,
+            registered_address: entForm.address,
+            head_name: entForm.headName,
+            head_designation: entForm.headDesig,
+            handles_minors_under_18: entForm.minors,
+            privacy_contact_person: entForm.privacyContact,
+            outsourced_agencies: entForm.outsourced
+          })
+        });
+        const j = await res.json();
+        if (!res.ok || !j.success) {
+          addToast(j.message || "Failed to save Entity", "error");
+          return;
+        }
+        addToast(`Entity ${id} saved`, "success");
+      } else if (level === "company") {
+        const id = editId || nextCode(companies, "company_id", "CMP-");
+        await fetch(`${API_BASE}/dpdp/ropa/company`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tenant_id: tenantId,
+            company_id: id,
+            entity_id: cmpForm.entityId || selEnt?.entity_id,
+            company_name: cmpForm.name,
+            cin: cmpForm.cin,
+            pan: cmpForm.pan,
+            branch_locations: cmpForm.locations,
+            staff_permanent: Number(cmpForm.perm) || 0,
+            staff_contract: Number(cmpForm.contract) || 0,
+            staff_outsourced: Number(cmpForm.outsourced) || 0
+          })
+        });
+        addToast(`Company ${id} saved`, "success");
+      } else if (level === "department") {
+        const id = editId || nextCode(depts, "department_id", "DEP-");
+        await fetch(`${API_BASE}/dpdp/ropa/department`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tenant_id: tenantId,
+            department_id: id,
+            entity_id: depForm.entityId || selEnt?.entity_id,
+            company_id: depForm.companyId || selCmp?.company_id,
+            department_name: depForm.name,
+            department_head_name: depForm.head,
+            department_head_email: depForm.email,
+            staff_count: Number(depForm.staff) || 0,
+            locations: depForm.locations,
+            handles_personal_data: depForm.handlesPii,
+            uses_external_vendors: depForm.vendors
+          })
+        });
+        addToast(`Department ${id} saved`, "success");
+      } else if (level === "function") {
+        const id = editId || nextCode(functions, "function_id", "FN-", 3);
+        await fetch(`${API_BASE}/dpdp/ropa/function`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tenant_id: tenantId,
+            function_id: id,
+            entity_id: selEnt?.entity_id || "ENT-01",
+            company_id: selCmp?.company_id || "CMP-01",
+            department_id: fnForm.deptId || selDep?.department_id,
+            function_name: fnForm.name,
+            exists_flag: Boolean(fnForm.exists),
+            remarks: fnForm.remarks
+          })
+        });
+        addToast(`Function ${id} saved`, "success");
+      } else if (level === "process") {
+        const id = editId || nextCode(procs, "process_id", "PRO-");
+        await fetch(`${API_BASE}/dpdp/ropa/process`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tenant_id: tenantId,
+            process_id: id,
+            entity_id: proForm.entityId || selEnt?.entity_id,
+            company_id: proForm.companyId || selCmp?.company_id,
+            department_id: proForm.deptId || selDep?.department_id,
+            function_id: proForm.fnId || selFn?.function_id,
+            process_name: proForm.name,
+            process_description: proForm.desc,
+            frequency: proForm.frequency,
+            format: proForm.format,
+            involves_personal_data: proForm.involvesPii,
+            other_departments: proForm.otherDepts,
+            risk_level: proForm.risk
+          })
+        });
+        addToast(`Process ${id} saved`, "success");
+      }
+      setDrawerOpen(false);
+      setEditId(null);
+      await reloadAndNotify();
+    } catch (_) {
+      addToast("Failed to save record", "error");
+    }
   };
 
-  const deleteEntity = async (id) => {
-    if (!confirm(`Delete Entity ${id}?`)) return;
-    await fetch(`${API_BASE}/dpdp/ropa/entity/${id}?tenant_id=${tenantId}`, { method: "DELETE" });
-    if (activeEntity === id) { setActiveEntity("ALL"); setActiveCompany("ALL"); }
-    reloadAndNotify();
+  const handleDelete = async (endpoint, id, label) => {
+    if (!confirm(`Delete ${label} (${id})?`)) return;
+    await fetch(`${API_BASE}/dpdp/ropa/${endpoint}/${id}?tenant_id=${tenantId}`, { method: "DELETE" });
+    addToast(`${label} ${id} deleted`, "info");
+    await reloadAndNotify();
   };
 
-  // ---- Handlers: Company ----
-  const saveCompany = async (e) => {
-    e.preventDefault();
-    const id = editCmpId || nextCode(companies, "company_id", "CMP-");
-    await fetch(`${API_BASE}/dpdp/ropa/company`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tenant_id: tenantId,
-        company_id: id,
-        entity_id: cmpForm.entityId,
-        company_name: cmpForm.name,
-        cin: cmpForm.cin,
-        pan: cmpForm.pan,
-        branch_locations: cmpForm.locations,
-        staff_permanent: Number(cmpForm.perm) || 0,
-        staff_contract: Number(cmpForm.contract) || 0,
-        staff_outsourced: Number(cmpForm.outsourced) || 0
-      })
-    });
-    setEditCmpId(null);
-    setCmpForm(prev => ({ ...prev, name: "", cin: "", pan: "", locations: "", perm: 0, contract: 0, outsourced: 0 }));
-    reloadAndNotify();
+  // Filtered rows for the active drill-down level
+  const currentRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (level === "entity") {
+      return entities.filter((e) => !q || e.entity_name?.toLowerCase().includes(q) || e.entity_id?.toLowerCase().includes(q));
+    }
+    if (level === "company") {
+      return companies
+        .filter((c) => !selEnt || c.entity_id === selEnt.entity_id)
+        .filter((c) => !q || c.company_name?.toLowerCase().includes(q) || c.company_id?.toLowerCase().includes(q));
+    }
+    if (level === "department") {
+      return depts
+        .filter((d) => !selCmp || d.company_id === selCmp.company_id)
+        .filter((d) => !q || d.department_name?.toLowerCase().includes(q) || d.department_id?.toLowerCase().includes(q));
+    }
+    if (level === "function") {
+      return functions
+        .filter((f) => !selDep || f.department_id === selDep.department_id)
+        .filter((f) => !q || f.function_name?.toLowerCase().includes(q) || f.function_id?.toLowerCase().includes(q));
+    }
+    return procs
+      .filter((p) => !selFn || p.function_id === selFn.function_id)
+      .filter((p) => !q || p.process_name?.toLowerCase().includes(q) || p.process_id?.toLowerCase().includes(q));
+  }, [level, search, entities, companies, depts, functions, procs, selEnt, selCmp, selDep, selFn]);
+
+  const LEVEL_META = {
+    entity: { title: "Entity Group", singular: "Entity Group", subtitle: "Select an Entity Group to manage its Companies & Branches.", icon: Building2 },
+    company: { title: "Companies / Branches", singular: "Company", subtitle: `Companies under ${selEnt?.entity_name || "Entity"}. Click any row to open Departments.`, icon: Building },
+    department: { title: "Departments", singular: "Department", subtitle: `Departments inside ${selCmp?.company_name || "Company"}. Click any row to open Functions.`, icon: Users },
+    function: { title: "Functions", singular: "Function", subtitle: `Business functions in ${selDep?.department_name || "Department"}. Click any row to open Processes.`, icon: Layers },
+    process: { title: "Processes", singular: "Process", subtitle: `Data-processing activities under ${selFn?.function_name || "Function"}.`, icon: GitBranch }
   };
 
-  const deleteCompany = async (id) => {
-    if (!confirm(`Delete Company ${id}?`)) return;
-    await fetch(`${API_BASE}/dpdp/ropa/company/${id}?tenant_id=${tenantId}`, { method: "DELETE" });
-    if (activeCompany === id) setActiveCompany("ALL");
-    reloadAndNotify();
-  };
-
-  // ---- Handlers: Department ----
-  const saveDept = async (e) => {
-    e.preventDefault();
-    const id = editDepId || nextCode(depts, "department_id", "DEP-");
-    const cmpObj = companies.find(c => c.company_id === depForm.companyId);
-    await fetch(`${API_BASE}/dpdp/ropa/department`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tenant_id: tenantId,
-        department_id: id,
-        entity_id: cmpObj?.entity_id || depForm.entityId,
-        company_id: depForm.companyId,
-        department_name: depForm.name,
-        department_head_name: depForm.head,
-        department_head_email: depForm.email,
-        staff_count: Number(depForm.staff) || 0,
-        locations: depForm.locations,
-        handles_personal_data: depForm.handlesPii,
-        uses_external_vendors: depForm.vendors
-      })
-    });
-    setEditDepId(null);
-    setDepForm(prev => ({ ...prev, name: "", head: "", email: "", staff: 0, locations: "", handlesPii: "Yes", vendors: "" }));
-    reloadAndNotify();
-  };
-
-  const deleteDept = async (id) => {
-    if (!confirm(`Delete Department ${id}?`)) return;
-    await fetch(`${API_BASE}/dpdp/ropa/department/${id}?tenant_id=${tenantId}`, { method: "DELETE" });
-    reloadAndNotify();
-  };
-
-  // ---- Handlers: Function ----
-  const saveFn = async (e) => {
-    e.preventDefault();
-    const id = editFnId || nextCode(functions, "function_id", "FN-", 3);
-    const deptObj = depts.find(d => d.department_id === fnForm.deptId);
-    await fetch(`${API_BASE}/dpdp/ropa/function`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tenant_id: tenantId,
-        function_id: id,
-        entity_id: deptObj?.entity_id || (activeEntity !== "ALL" ? activeEntity : "ENT-01"),
-        company_id: deptObj?.company_id || (activeCompany !== "ALL" ? activeCompany : "CMP-01"),
-        department_id: fnForm.deptId,
-        function_name: fnForm.name,
-        exists_flag: Boolean(fnForm.exists),
-        remarks: fnForm.remarks
-      })
-    });
-    setEditFnId(null);
-    setFnForm(prev => ({ ...prev, name: "", exists: true, remarks: "" }));
-    reloadAndNotify();
-  };
-
-  const deleteFn = async (id) => {
-    if (!confirm(`Delete Function ${id}?`)) return;
-    await fetch(`${API_BASE}/dpdp/ropa/function/${id}?tenant_id=${tenantId}`, { method: "DELETE" });
-    reloadAndNotify();
-  };
-
-  // ---- Handlers: Process ----
-  const saveProc = async (e) => {
-    e.preventDefault();
-    const id = editProId || nextCode(procs, "process_id", "PRO-");
-    const cmpObj = companies.find(c => c.company_id === proForm.companyId);
-    await fetch(`${API_BASE}/dpdp/ropa/process`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tenant_id: tenantId,
-        process_id: id,
-        entity_id: cmpObj?.entity_id || proForm.entityId,
-        company_id: proForm.companyId,
-        department_id: proForm.deptId,
-        function_id: proForm.fnId,
-        process_name: proForm.name,
-        process_description: proForm.desc,
-        frequency: proForm.frequency,
-        format: proForm.format,
-        involves_personal_data: proForm.involvesPii,
-        other_departments: proForm.otherDepts,
-        risk_level: proForm.risk
-      })
-    });
-    setEditProId(null);
-    setProForm(prev => ({ ...prev, name: "", desc: "", frequency: "Daily", format: "Digital", involvesPii: "Yes", otherDepts: "", risk: "HIGH" }));
-    reloadAndNotify();
-  };
-
-  const deleteProc = async (id) => {
-    if (!confirm(`Delete Process ${id}?`)) return;
-    await fetch(`${API_BASE}/dpdp/ropa/process/${id}?tenant_id=${tenantId}`, { method: "DELETE" });
-    reloadAndNotify();
-  };
-
-  // Filtered lists strictly by Active Entity & Active Company
-  const visibleCompanies = activeEntity === "ALL" ? companies : companies.filter(c => c.entity_id === activeEntity);
-  const visibleDepts = depts.filter(d =>
-    (activeEntity === "ALL" || d.entity_id === activeEntity) &&
-    (activeCompany === "ALL" || d.company_id === activeCompany)
-  );
-  const visibleFunctions = functions.filter(f => {
-    const dept = depts.find(d => d.department_id === f.department_id);
-    const fEnt = f.entity_id || dept?.entity_id;
-    const fCmp = f.company_id || dept?.company_id;
-    return (activeEntity === "ALL" || fEnt === activeEntity) && (activeCompany === "ALL" || fCmp === activeCompany);
-  });
-  const visibleProcs = procs.filter(p =>
-    (activeEntity === "ALL" || p.entity_id === activeEntity) &&
-    (activeCompany === "ALL" || p.company_id === activeCompany)
-  );
-
-  // Form dropdown cascades
-  const companiesForDepForm = companies.filter(c => !depForm.entityId || c.entity_id === depForm.entityId);
-  const deptsForFnForm = activeCompany === "ALL" ? depts : depts.filter(d => d.company_id === activeCompany);
-  const companiesForProForm = activeEntity === "ALL" ? companies : companies.filter(c => c.entity_id === activeEntity);
-  const deptsForProForm = depts.filter(d => !proForm.companyId || d.company_id === proForm.companyId);
-  const fnsForProForm = functions.filter(f => !proForm.deptId || f.department_id === proForm.deptId);
-
-  // Group companies for categorized display when viewing ALL
-  const companiesToDisplay = activeCompany === "ALL"
-    ? visibleCompanies
-    : visibleCompanies.filter(c => c.company_id === activeCompany);
-
-  const tabs = [
-    { id: "entity", label: "1. Entities", count: entities.length },
-    { id: "company", label: "2. Companies / Branches", count: visibleCompanies.length },
-    { id: "department", label: "3. Departments (DEP)", count: visibleDepts.length },
-    { id: "function", label: "4. Functions (FN)", count: visibleFunctions.length },
-    { id: "process", label: "5. Processes (PRO)", count: visibleProcs.length }
-  ];
+  const meta = LEVEL_META[level];
+  const LevelIcon = meta.icon;
 
   return (
-    <div className="space-y-4">
-      {/* Header + Strict Company Workspace Selector */}
-      <div className="flex flex-wrap justify-between items-center gap-2 pb-3 border-b border-[#253349]">
-        <div>
-          <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-            Form 01: Entity → Company → Department → Function → Process
-          </h3>
-          <p className="text-[11px] text-slate-400">
-            Select an Entity &amp; Company below to work inside that company separately, or view all companies grouped into separate categories.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 bg-[#0b0f19] p-1.5 border border-[#253349] text-[11px]">
-          <span className="text-[10px] font-bold uppercase text-slate-400 px-1">Workspace Scope:</span>
-          <select
-            value={activeEntity}
-            onChange={e => { setActiveEntity(e.target.value); setActiveCompany("ALL"); }}
-            className="bg-[#111827] border border-[#253349] px-2 py-1 text-sky-400 font-semibold"
-          >
-            <option value="ALL">All Entities ({entities.length})</option>
-            {entities.map(e => <option key={e.entity_id} value={e.entity_id}>{e.entity_id} — {e.entity_name}</option>)}
-          </select>
-          <span className="text-slate-500">→</span>
-          <select
-            value={activeCompany}
-            onChange={e => setActiveCompany(e.target.value)}
-            className="bg-[#111827] border border-[#253349] px-2 py-1 text-sky-400 font-semibold"
-          >
-            <option value="ALL">All Companies ({visibleCompanies.length})</option>
-            {visibleCompanies.map(c => <option key={c.company_id} value={c.company_id}>{c.company_id} — {c.company_name}</option>)}
-          </select>
-        </div>
-      </div>
-
-      {/* 5-Step Hierarchy Switcher */}
-      <div className="flex flex-wrap gap-1.5 bg-[#0b0f19] p-2 border border-[#253349]">
-        {tabs.map(t => (
+    <div className="space-y-5">
+      {/* Interactive Drill-Down Breadcrumb Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface border border-hairline rounded-xl px-4 py-3 shadow-soft">
+        <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
           <button
-            key={t.id}
-            onClick={() => setSubTab(t.id)}
-            className={`px-3 py-1.5 text-xs border flex items-center space-x-2 transition-colors ${
-              subTab === t.id
-                ? "bg-sky-500 text-slate-950 border-sky-500 font-bold"
-                : "bg-[#111827] border-[#253349] text-slate-300 hover:bg-[#161f30]"
+            type="button"
+            onClick={goToEntityLevel}
+            className={`px-2 py-1 rounded-md font-medium transition-colors ${
+              level === "entity" ? "bg-brand/10 text-brand" : "text-ink-secondary hover:bg-hover"
             }`}
           >
-            <span>{t.label}</span>
-            <span className={`mono-font text-[10px] px-1 ${subTab === t.id ? "bg-black/15 text-slate-950" : "bg-[#161f30] text-sky-400"}`}>
-              {t.count}
-            </span>
+            All Entity Groups
           </button>
-        ))}
+
+          {selEnt && (
+            <>
+              <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
+              <button
+                type="button"
+                onClick={() => openEntity(selEnt)}
+                className={`px-2 py-1 rounded-md font-medium transition-colors ${
+                  level === "company" ? "bg-brand/10 text-brand" : "text-ink-secondary hover:bg-hover"
+                }`}
+              >
+                {selEnt.entity_name}
+              </button>
+            </>
+          )}
+
+          {selCmp && (
+            <>
+              <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
+              <button
+                type="button"
+                onClick={() => openCompany(selCmp)}
+                className={`px-2 py-1 rounded-md font-medium transition-colors ${
+                  level === "department" ? "bg-brand/10 text-brand" : "text-ink-secondary hover:bg-hover"
+                }`}
+              >
+                {selCmp.company_name}
+              </button>
+            </>
+          )}
+
+          {selDep && (
+            <>
+              <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
+              <button
+                type="button"
+                onClick={() => openDepartment(selDep)}
+                className={`px-2 py-1 rounded-md font-medium transition-colors ${
+                  level === "function" ? "bg-brand/10 text-brand" : "text-ink-secondary hover:bg-hover"
+                }`}
+              >
+                {selDep.department_name}
+              </button>
+            </>
+          )}
+
+          {selFn && (
+            <>
+              <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
+              <span className="px-2 py-1 rounded-md font-medium bg-brand/10 text-brand">
+                {selFn.function_name}
+              </span>
+            </>
+          )}
+        </div>
+
+        {level !== "entity" && (
+          <Button variant="secondary" size="xs" onClick={goBackOne}>
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back
+          </Button>
+        )}
       </div>
 
-      {/* STEP 1: ENTITIES */}
-      {subTab === "entity" && (
-        <div className="space-y-3">
-          <form onSubmit={saveEntity} className="bg-[#161f30] p-3 border border-[#253349] grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Entity Legal Name</label>
-              <input value={entForm.name} onChange={e => setEntForm({ ...entForm, name: e.target.value })} placeholder="e.g. ASCII Online Solutions Pvt. Ltd." className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none" required />
+      {/* Level Toolbar: Title, Search, + Add CTA */}
+      <div className="bg-surface border border-hairline rounded-xl shadow-soft overflow-hidden">
+        <div className="px-5 py-4 border-b border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-brand/10 text-brand flex items-center justify-center flex-shrink-0">
+              <LevelIcon className="w-4 h-4" strokeWidth={1.75} />
             </div>
             <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Entity Type</label>
-              <select value={entForm.type} onChange={e => setEntForm({ ...entForm, type: e.target.value })} className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none">
-                <option value="Company">Company (Pvt Ltd / Ltd)</option>
-                <option value="LLP">LLP / Partnership</option>
-                <option value="Trust">Trust / Society</option>
-                <option value="Government">Government / Public Body</option>
-                <option value="Other">Other</option>
-              </select>
+              <div className="flex items-center gap-2">
+                <h2 className="text-[15px] font-semibold text-ink-primary">{meta.title}</h2>
+                <Badge variant="neutral">{currentRows.length}</Badge>
+              </div>
+              <p className="text-[12.5px] text-ink-muted">{meta.subtitle}</p>
             </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Head of Organisation</label>
-              <input value={entForm.headName} onChange={e => setEntForm({ ...entForm, headName: e.target.value })} placeholder="Full Name" className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none" />
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Handles Under-18 Data?</label>
-              <select value={entForm.minors} onChange={e => setEntForm({ ...entForm, minors: e.target.value })} className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none">
-                <option value="No">No</option>
-                <option value="Yes">Yes</option>
-                <option value="Don't know">Don't know</option>
-              </select>
-            </div>
-            <div className="md:col-span-2">
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Registered Address</label>
-              <input value={entForm.address} onChange={e => setEntForm({ ...entForm, address: e.target.value })} placeholder="Registered office & locations" className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none" />
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Privacy / IT Contact</label>
-              <input value={entForm.privacyContact} onChange={e => setEntForm({ ...entForm, privacyContact: e.target.value })} placeholder="Name & Email" className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none" />
-            </div>
-            <div className="flex space-x-1">
-              <button type="submit" className="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3 py-1 text-xs">
-                {editEntId ? `Update ${editEntId}` : "+ Register Entity"}
-              </button>
-              {editEntId && (
-                <button type="button" onClick={() => setEditEntId(null)} className="bg-[#0b0f19] border border-[#253349] px-2 py-1 text-xs text-slate-300">Cancel</button>
-              )}
-            </div>
-          </form>
+          </div>
 
-          <div className="border border-[#253349] overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#0b0f19] text-slate-400 uppercase text-[10px] font-semibold">
+          <div className="flex items-center gap-2.5">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={`Search ${meta.title.toLowerCase()}...`}
+                className="h-8 pl-8 pr-3 w-48 sm:w-56 rounded-md bg-canvas border border-hairline text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand"
+              />
+            </div>
+            {allowWrite && (
+              <Button size="sm" onClick={openCreate}>
+                <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+                Add {meta.singular}
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Content Table / Skeleton / EmptyState */}
+        {loading ? (
+          <div className="p-4">
+            <SkeletonTable rows={4} cols={4} />
+          </div>
+        ) : currentRows.length === 0 ? (
+          <div className="p-6">
+            <EmptyState
+              icon={LevelIcon}
+              title={`No ${meta.title.toLowerCase()} yet`}
+              description={meta.subtitle}
+              actionLabel={`+ Add ${meta.singular}`}
+              onAction={openCreate}
+            />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[13.5px]">
+              <thead className="bg-subtle/70 text-[11.5px] uppercase tracking-wider text-ink-muted border-b border-hairline">
                 <tr>
-                  <th className="p-2.5 border-b border-[#253349]">Entity ID</th>
-                  <th className="p-2.5 border-b border-[#253349]">Legal Name</th>
-                  <th className="p-2.5 border-b border-[#253349]">Type</th>
-                  <th className="p-2.5 border-b border-[#253349]">Org Head</th>
-                  <th className="p-2.5 border-b border-[#253349]">Companies</th>
-                  <th className="p-2.5 border-b border-[#253349] text-right">Actions</th>
+                  <th className="py-3 px-4 font-semibold">ID</th>
+                  <th className="py-3 px-4 font-semibold">{meta.singular} Name</th>
+                  <th className="py-3 px-4 font-semibold">
+                    {level === "entity" && "Type / Head"}
+                    {level === "company" && "Locations"}
+                    {level === "department" && "Head / PII"}
+                    {level === "function" && "Remarks"}
+                    {level === "process" && "Risk & Format"}
+                  </th>
+                  <th className="py-3 px-4 font-semibold">
+                    {level === "process" ? "Frequency" : "Next Level"}
+                  </th>
+                  <th className="py-3 px-4 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#253349]/50">
-                {entities.map(ent => (
-                  <tr key={ent.entity_id} className="hover:bg-[#161f30]">
-                    <td className="p-2.5 mono-font font-bold text-sky-400">{ent.entity_id}</td>
-                    <td className="p-2.5 font-semibold text-slate-100">{ent.entity_name}</td>
-                    <td className="p-2.5 text-slate-300">{ent.entity_type}</td>
-                    <td className="p-2.5 text-slate-300">{ent.head_name || "N/A"}</td>
-                    <td className="p-2.5 mono-font text-sky-400">{companies.filter(c => c.entity_id === ent.entity_id).length} Companies</td>
-                    <td className="p-2.5 text-right space-x-3">
-                      <button onClick={() => { setActiveEntity(ent.entity_id); setActiveCompany("ALL"); setSubTab("company"); }} className="text-emerald-400 underline text-[11px]">Open</button>
-                      <button onClick={() => { setEditEntId(ent.entity_id); setEntForm({ name: ent.entity_name || "", type: ent.entity_type || "Company", address: ent.registered_address || "", headName: ent.head_name || "", headDesig: ent.head_designation || "", minors: ent.handles_minors_under_18 || "No", privacyContact: ent.privacy_contact_person || "", outsourced: ent.outsourced_agencies || "" }); }} className="text-sky-400 underline text-[11px]">Edit</button>
-                      <button onClick={() => deleteEntity(ent.entity_id)} className="text-rose-400 underline text-[11px]">Delete</button>
-                    </td>
-                  </tr>
-                ))}
+              <tbody className="divide-y divide-hairline">
+                {currentRows.map((row) => {
+                  const rowId =
+                    level === "entity" ? row.entity_id :
+                    level === "company" ? row.company_id :
+                    level === "department" ? row.department_id :
+                    level === "function" ? row.function_id :
+                    row.process_id;
+                  const rowName =
+                    level === "entity" ? row.entity_name :
+                    level === "company" ? row.company_name :
+                    level === "department" ? row.department_name :
+                    level === "function" ? row.function_name :
+                    row.process_name;
+
+                  let childCount = "";
+                  if (level === "entity") {
+                    childCount = `${companies.filter((c) => c.entity_id === row.entity_id).length} Companies`;
+                  } else if (level === "company") {
+                    childCount = `${depts.filter((d) => d.company_id === row.company_id).length} Depts`;
+                  } else if (level === "department") {
+                    childCount = `${functions.filter((f) => f.department_id === row.department_id).length} Functions`;
+                  } else if (level === "function") {
+                    childCount = `${procs.filter((p) => p.function_id === row.function_id).length} Processes`;
+                  }
+
+                  const handleDrill = () => {
+                    if (level === "entity") openEntity(row);
+                    else if (level === "company") openCompany(row);
+                    else if (level === "department") openDepartment(row);
+                    else if (level === "function") openFunction(row);
+                  };
+
+                  const handleEdit = (e) => {
+                    e.stopPropagation();
+                    setEditId(rowId);
+                    setShowMore(false);
+                    if (level === "entity") {
+                      setEntForm({
+                        name: row.entity_name, type: row.entity_type || "Company", address: row.registered_address || "",
+                        headName: row.head_name || "", headDesig: row.head_designation || "", minors: row.handles_minors_under_18 || "No",
+                        privacyContact: row.privacy_contact_person || "", outsourced: row.outsourced_agencies || ""
+                      });
+                    } else if (level === "company") {
+                      setCmpForm({
+                        entityId: row.entity_id, name: row.company_name, cin: row.cin || "", pan: row.pan || "",
+                        locations: row.branch_locations || "", perm: row.staff_permanent || 0, contract: row.staff_contract || 0, outsourced: row.staff_outsourced || 0
+                      });
+                    } else if (level === "department") {
+                      setDepForm({
+                        entityId: row.entity_id, companyId: row.company_id, name: row.department_name,
+                        head: row.department_head_name || "", email: row.department_head_email || "", staff: row.staff_count || 0,
+                        locations: row.locations || "", handlesPii: row.handles_personal_data || "Yes", vendors: row.uses_external_vendors || ""
+                      });
+                    } else if (level === "function") {
+                      setFnForm({ deptId: row.department_id, name: row.function_name, exists: row.exists_flag !== false, remarks: row.remarks || "" });
+                    } else if (level === "process") {
+                      setProForm({
+                        entityId: row.entity_id, companyId: row.company_id, deptId: row.department_id, fnId: row.function_id,
+                        name: row.process_name, desc: row.process_description || "", frequency: row.frequency || "Daily",
+                        format: row.format || "Digital", involvesPii: row.involves_personal_data || "Yes",
+                        otherDepts: row.other_departments || "", risk: row.risk_level || "HIGH"
+                      });
+                    }
+                    setDrawerOpen(true);
+                  };
+
+                  return (
+                    <tr
+                      key={rowId}
+                      onClick={level !== "process" ? handleDrill : undefined}
+                      className={`hover:bg-hover/70 transition-colors ${level !== "process" ? "cursor-pointer" : ""}`}
+                    >
+                      <td className="py-3.5 px-4 font-mono text-[12px] font-medium text-brand">{rowId}</td>
+                      <td className="py-3.5 px-4 font-medium text-ink-primary">{rowName}</td>
+                      <td className="py-3.5 px-4 text-ink-secondary text-[13px]">
+                        {level === "entity" && `${row.entity_type || "Company"} • ${row.head_name || "—"}`}
+                        {level === "company" && (row.branch_locations || "—")}
+                        {level === "department" && `${row.department_head_name || "—"} • PII: ${row.handles_personal_data || "Yes"}`}
+                        {level === "function" && (row.remarks || "—")}
+                        {level === "process" && (
+                          <div className="flex items-center gap-2">
+                            <Badge variant={row.risk_level === "HIGH" || row.risk_level === "CRITICAL" ? "danger" : "warning"}>
+                              {row.risk_level || "HIGH"}
+                            </Badge>
+                            <span className="text-ink-muted text-[12px]">{row.format || "Digital"}</span>
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        {level === "process" ? (
+                          <span className="text-[12.5px] text-ink-secondary">{row.frequency || "Daily"}</span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-brand">
+                            {childCount}
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="inline-flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          {allowWrite && (
+                            <button
+                              type="button"
+                              onClick={handleEdit}
+                              aria-label={`Edit ${rowName}`}
+                              className="p-1.5 rounded-md text-ink-muted hover:text-ink-primary hover:bg-subtle transition-colors"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {allowDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(level, rowId, meta.singular)}
+                              aria-label={`Delete ${rowName}`}
+                              className="p-1.5 rounded-md text-ink-muted hover:text-rose-600 hover:bg-rose-500/10 transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* STEP 2: COMPANIES / BRANCHES (Grouped by Entity) */}
-      {subTab === "company" && (
-        <div className="space-y-4">
-          <form onSubmit={saveCompany} className="bg-[#161f30] p-3 border border-[#253349] grid grid-cols-1 md:grid-cols-6 gap-2 items-end">
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Parent Entity (ENT)</label>
-              <select value={cmpForm.entityId} onChange={e => setCmpForm({ ...cmpForm, entityId: e.target.value })} className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none">
-                {entities.map(ent => <option key={ent.entity_id} value={ent.entity_id}>{ent.entity_id} — {ent.entity_name}</option>)}
-              </select>
-            </div>
-            <div className="md:col-span-2">
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Company / Branch / Unit Name</label>
-              <input value={cmpForm.name} onChange={e => setCmpForm({ ...cmpForm, name: e.target.value })} placeholder="e.g. Pune HQ Division" className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none" required />
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">CIN / Reg No</label>
-              <input value={cmpForm.cin} onChange={e => setCmpForm({ ...cmpForm, cin: e.target.value })} placeholder="Optional" className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none mono-font" />
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Branch / Locations</label>
-              <input value={cmpForm.locations} onChange={e => setCmpForm({ ...cmpForm, locations: e.target.value })} placeholder="City / Campus" className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none" />
-            </div>
-            <div className="flex space-x-1">
-              <button type="submit" className="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3 py-1 text-xs">
-                {editCmpId ? `Update ${editCmpId}` : "+ Register Company"}
+      {/* Slide-Over Create / Edit Drawer */}
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={editId ? `Edit ${meta.singular} (${editId})` : `Add ${meta.singular}`}
+        subtitle={`Step 1 • ${meta.subtitle}`}
+      >
+        <form onSubmit={handleSave} className="space-y-4">
+          {level === "entity" && (
+            <>
+              <Input
+                label="Entity Legal Name *"
+                required
+                value={entForm.name}
+                onChange={(e) => setEntForm({ ...entForm, name: e.target.value })}
+                placeholder="e.g. St. Peter School"
+              />
+              <Select
+                label="Entity Type"
+                value={entForm.type}
+                onChange={(e) => setEntForm({ ...entForm, type: e.target.value })}
+              >
+                {getMasterOptions("entityTypes").map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </Select>
+              <Input
+                label="Head of Organisation"
+                value={entForm.headName}
+                onChange={(e) => setEntForm({ ...entForm, headName: e.target.value })}
+                placeholder="Full Name"
+              />
+              <Select
+                label="Handles Under-18 Data? (Sec 9)"
+                value={entForm.minors}
+                onChange={(e) => setEntForm({ ...entForm, minors: e.target.value })}
+              >
+                <option value="No">No</option>
+                <option value="Yes">Yes (Requires Parental Consent)</option>
+              </Select>
+
+              <button
+                type="button"
+                onClick={() => setShowMore((s) => !s)}
+                className="text-[12px] font-medium text-brand hover:underline"
+              >
+                {showMore ? "− Hide optional details" : "+ Show optional details (Address, Privacy Contact)"}
               </button>
-              {editCmpId && (
-                <button type="button" onClick={() => setEditCmpId(null)} className="bg-[#0b0f19] border border-[#253349] px-2 py-1 text-xs text-slate-300">Cancel</button>
-              )}
-            </div>
-          </form>
 
-          {(activeEntity === "ALL" ? entities : entities.filter(e => e.entity_id === activeEntity)).map(ent => {
-            const entCmps = visibleCompanies.filter(c => c.entity_id === ent.entity_id);
-            return (
-              <div key={ent.entity_id} className="border border-[#253349]">
-                <div className="bg-[#0b0f19] px-3 py-2 border-b border-[#253349] flex justify-between items-center">
-                  <span className="text-xs font-bold text-sky-400">{ent.entity_id} — {ent.entity_name}</span>
-                  <span className="mono-font text-[10px] text-slate-400">{entCmps.length} Companies</span>
+              {showMore && (
+                <div className="space-y-4 pt-2 border-t border-hairline">
+                  <Input
+                    label="Registered Address"
+                    value={entForm.address}
+                    onChange={(e) => setEntForm({ ...entForm, address: e.target.value })}
+                    placeholder="Registered office & locations"
+                  />
+                  <Input
+                    label="Privacy / IT Contact"
+                    value={entForm.privacyContact}
+                    onChange={(e) => setEntForm({ ...entForm, privacyContact: e.target.value })}
+                    placeholder="Name & Email"
+                  />
                 </div>
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#111827] text-slate-400 uppercase text-[10px] font-semibold">
-                    <tr>
-                      <th className="p-2.5 border-b border-[#253349]">Company ID</th>
-                      <th className="p-2.5 border-b border-[#253349]">Company / Unit Name</th>
-                      <th className="p-2.5 border-b border-[#253349]">Locations</th>
-                      <th className="p-2.5 border-b border-[#253349]">Departments</th>
-                      <th className="p-2.5 border-b border-[#253349] text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#253349]/50">
-                    {entCmps.length === 0 ? (
-                      <tr><td colSpan="5" className="p-3 text-center text-slate-500">No companies under {ent.entity_id} yet.</td></tr>
-                    ) : entCmps.map(c => (
-                      <tr key={c.company_id} className="hover:bg-[#161f30]">
-                        <td className="p-2.5 mono-font font-bold text-sky-400">{c.company_id}</td>
-                        <td className="p-2.5 font-semibold text-slate-100">{c.company_name}</td>
-                        <td className="p-2.5 text-slate-300">{c.branch_locations || "N/A"}</td>
-                        <td className="p-2.5 mono-font text-sky-400">{depts.filter(d => d.company_id === c.company_id).length} Depts</td>
-                        <td className="p-2.5 text-right space-x-3">
-                          <button onClick={() => { setActiveEntity(ent.entity_id); setActiveCompany(c.company_id); setSubTab("department"); }} className="text-emerald-400 underline text-[11px]">Open Depts</button>
-                          <button onClick={() => { setEditCmpId(c.company_id); setCmpForm({ entityId: c.entity_id, name: c.company_name, cin: c.cin || "", pan: c.pan || "", locations: c.branch_locations || "", perm: c.staff_permanent || 0, contract: c.staff_contract || 0, outsourced: c.staff_outsourced || 0 }); }} className="text-sky-400 underline text-[11px]">Edit</button>
-                          <button onClick={() => deleteCompany(c.company_id)} className="text-rose-400 underline text-[11px]">Delete</button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              )}
+            </>
+          )}
 
-      {/* STEP 3: DEPARTMENTS (Separated Strictly by Company) */}
-      {subTab === "department" && (
-        <div className="space-y-4">
-          <form onSubmit={saveDept} className="bg-[#161f30] p-3 border border-[#253349] grid grid-cols-1 md:grid-cols-6 gap-2 items-end">
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Entity (ENT)</label>
-              <select value={depForm.entityId} onChange={e => {
-                const nextCmps = companies.filter(c => c.entity_id === e.target.value);
-                setDepForm({ ...depForm, entityId: e.target.value, companyId: nextCmps[0]?.company_id || "" });
-              }} className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none">
-                {entities.map(ent => <option key={ent.entity_id} value={ent.entity_id}>{ent.entity_id} — {ent.entity_name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Company / Unit (CMP)</label>
-              <select value={depForm.companyId} onChange={e => setDepForm({ ...depForm, companyId: e.target.value })} className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none">
-                {(companiesForDepForm.length > 0 ? companiesForDepForm : companies).map(c => (
-                  <option key={c.company_id} value={c.company_id}>{c.company_id} — {c.company_name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Department Name</label>
-              <input value={depForm.name} onChange={e => setDepForm({ ...depForm, name: e.target.value })} placeholder="e.g. Finance & Payroll" className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none" required />
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Department Head</label>
-              <input value={depForm.head} onChange={e => setDepForm({ ...depForm, head: e.target.value })} placeholder="Head Name" className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none" />
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Head Email</label>
-              <input value={depForm.email} onChange={e => setDepForm({ ...depForm, email: e.target.value })} placeholder="head@company.com" className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none" />
-            </div>
-            <div className="flex space-x-1">
-              <button type="submit" className="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3 py-1 text-xs">
-                {editDepId ? `Update ${editDepId}` : "+ Register Dept"}
+          {level === "company" && (
+            <>
+              <Input
+                label="Company / Branch / Unit Name *"
+                required
+                value={cmpForm.name}
+                onChange={(e) => setCmpForm({ ...cmpForm, name: e.target.value })}
+                placeholder="e.g. Main Campus / Pune HQ"
+              />
+              <Input
+                label="Branch / Locations"
+                value={cmpForm.locations}
+                onChange={(e) => setCmpForm({ ...cmpForm, locations: e.target.value })}
+                placeholder="City / Campus"
+              />
+              <button
+                type="button"
+                onClick={() => setShowMore((s) => !s)}
+                className="text-[12px] font-medium text-brand hover:underline"
+              >
+                {showMore ? "− Hide optional details" : "+ Show optional details (CIN, PAN)"}
               </button>
-              {editDepId && (
-                <button type="button" onClick={() => setEditDepId(null)} className="bg-[#0b0f19] border border-[#253349] px-2 py-1 text-xs text-slate-300">Cancel</button>
-              )}
-            </div>
-          </form>
-
-          {companiesToDisplay.map(cmp => {
-            const cmpDepts = visibleDepts.filter(d => d.company_id === cmp.company_id);
-            return (
-              <div key={cmp.company_id} className="border border-[#253349]">
-                <div className="bg-[#0b0f19] px-3 py-2 border-b border-[#253349] flex justify-between items-center">
-                  <span className="text-xs font-bold text-sky-400">{cmp.entity_id} / {cmp.company_id} — {cmp.company_name}</span>
-                  <span className="mono-font text-[10px] text-slate-400">{cmpDepts.length} Departments</span>
+              {showMore && (
+                <div className="space-y-4 pt-2 border-t border-hairline">
+                  <Input
+                    label="CIN / Registration No"
+                    value={cmpForm.cin}
+                    onChange={(e) => setCmpForm({ ...cmpForm, cin: e.target.value })}
+                    placeholder="Optional"
+                  />
+                  <Input
+                    label="PAN"
+                    value={cmpForm.pan}
+                    onChange={(e) => setCmpForm({ ...cmpForm, pan: e.target.value })}
+                    placeholder="Optional"
+                  />
                 </div>
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#111827] text-slate-400 uppercase text-[10px] font-semibold">
-                    <tr>
-                      <th className="p-2.5 border-b border-[#253349]">Dept ID</th>
-                      <th className="p-2.5 border-b border-[#253349]">Department Name</th>
-                      <th className="p-2.5 border-b border-[#253349]">Department Head</th>
-                      <th className="p-2.5 border-b border-[#253349]">Contact Email</th>
-                      <th className="p-2.5 border-b border-[#253349] text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#253349]/50">
-                    {cmpDepts.length === 0 ? (
-                      <tr><td colSpan="5" className="p-3 text-center text-slate-500">No departments registered for {cmp.company_name} yet.</td></tr>
-                    ) : cmpDepts.map(d => (
-                      <tr key={d.department_id} className="hover:bg-[#161f30]">
-                        <td className="p-2.5 mono-font font-bold text-sky-400">{d.department_id}</td>
-                        <td className="p-2.5 font-semibold text-slate-200">{d.department_name}</td>
-                        <td className="p-2.5 text-slate-300">{d.department_head_name || "N/A"}</td>
-                        <td className="p-2.5 text-slate-400 mono-font">{d.department_head_email || "N/A"}</td>
-                        <td className="p-2.5 text-right space-x-3">
-                          <button onClick={() => { setEditDepId(d.department_id); setDepForm({ entityId: d.entity_id || cmp.entity_id, companyId: d.company_id || cmp.company_id, name: d.department_name, head: d.department_head_name || "", email: d.department_head_email || "", staff: d.staff_count || 0, locations: d.locations || "", handlesPii: d.handles_personal_data || "Yes", vendors: d.uses_external_vendors || "" }); }} className="text-sky-400 underline text-[11px]">Edit</button>
-                          <button onClick={() => deleteDept(d.department_id)} className="text-rose-400 underline text-[11px]">Delete</button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              )}
+            </>
+          )}
 
-      {/* STEP 4: FUNCTIONS (Separated Strictly by Company) */}
-      {subTab === "function" && (
-        <div className="space-y-4">
-          <form onSubmit={saveFn} className="bg-[#161f30] p-3 border border-[#253349] grid grid-cols-1 md:grid-cols-5 gap-2 items-end">
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Handling Department (DEP)</label>
-              <select value={fnForm.deptId} onChange={e => setFnForm({ ...fnForm, deptId: e.target.value })} className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none">
-                {(deptsForFnForm.length > 0 ? deptsForFnForm : depts).map(d => (
-                  <option key={d.department_id} value={d.department_id}>{d.company_id} / {d.department_id} — {d.department_name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="md:col-span-2">
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Function Name (Form 01 Part C)</label>
-              <input value={fnForm.name} onChange={e => setFnForm({ ...fnForm, name: e.target.value })} placeholder="e.g. Payroll, PF & Statutory Compliance" className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none" required />
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Remarks</label>
-              <input value={fnForm.remarks} onChange={e => setFnForm({ ...fnForm, remarks: e.target.value })} placeholder="Scope / Notes" className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none" />
-            </div>
-            <div className="flex space-x-1">
-              <button type="submit" className="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3 py-1 text-xs">
-                {editFnId ? `Update ${editFnId}` : "+ Add Function"}
+          {level === "department" && (
+            <>
+              <Input
+                label="Department Name *"
+                required
+                value={depForm.name}
+                onChange={(e) => setDepForm({ ...depForm, name: e.target.value })}
+                placeholder="e.g. Admissions / HR"
+              />
+              <Input
+                label="Department Head"
+                value={depForm.head}
+                onChange={(e) => setDepForm({ ...depForm, head: e.target.value })}
+                placeholder="Manager / Coordinator"
+              />
+              <Select
+                label="Handles Personal Data (PII)?"
+                value={depForm.handlesPii}
+                onChange={(e) => setDepForm({ ...depForm, handlesPii: e.target.value })}
+              >
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+              </Select>
+              <button
+                type="button"
+                onClick={() => setShowMore((s) => !s)}
+                className="text-[12px] font-medium text-brand hover:underline"
+              >
+                {showMore ? "− Hide optional details" : "+ Show optional details (Email, Staff Count)"}
               </button>
-              {editFnId && (
-                <button type="button" onClick={() => setEditFnId(null)} className="bg-[#0b0f19] border border-[#253349] px-2 py-1 text-xs text-slate-300">Cancel</button>
-              )}
-            </div>
-          </form>
-
-          {companiesToDisplay.map(cmp => {
-            const cmpFns = visibleFunctions.filter(fn => {
-              const dept = depts.find(d => d.department_id === fn.department_id);
-              return (fn.company_id || dept?.company_id) === cmp.company_id;
-            });
-            return (
-              <div key={cmp.company_id} className="border border-[#253349]">
-                <div className="bg-[#0b0f19] px-3 py-2 border-b border-[#253349] flex justify-between items-center">
-                  <span className="text-xs font-bold text-sky-400">{cmp.entity_id} / {cmp.company_id} — {cmp.company_name}</span>
-                  <span className="mono-font text-[10px] text-slate-400">{cmpFns.length} Functions</span>
+              {showMore && (
+                <div className="space-y-4 pt-2 border-t border-hairline">
+                  <Input
+                    label="Department Email"
+                    value={depForm.email}
+                    onChange={(e) => setDepForm({ ...depForm, email: e.target.value })}
+                    placeholder="dept@company.com"
+                  />
+                  <Input
+                    label="Staff Count"
+                    type="number"
+                    value={depForm.staff}
+                    onChange={(e) => setDepForm({ ...depForm, staff: e.target.value })}
+                  />
                 </div>
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#111827] text-slate-400 uppercase text-[10px] font-semibold">
-                    <tr>
-                      <th className="p-2.5 border-b border-[#253349]">Function ID</th>
-                      <th className="p-2.5 border-b border-[#253349]">Department</th>
-                      <th className="p-2.5 border-b border-[#253349]">Function Responsibility</th>
-                      <th className="p-2.5 border-b border-[#253349]">Remarks</th>
-                      <th className="p-2.5 border-b border-[#253349] text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#253349]/50">
-                    {cmpFns.length === 0 ? (
-                      <tr><td colSpan="5" className="p-3 text-center text-slate-500">No functions registered for {cmp.company_name} yet.</td></tr>
-                    ) : cmpFns.map(fn => (
-                      <tr key={fn.function_id} className="hover:bg-[#161f30]">
-                        <td className="p-2.5 mono-font font-bold text-sky-400">{fn.function_id}</td>
-                        <td className="p-2.5 mono-font text-slate-300">{fn.department_id}</td>
-                        <td className="p-2.5 font-semibold text-slate-100">{fn.function_name}</td>
-                        <td className="p-2.5 text-slate-400 text-[11px]">{fn.remarks || "-"}</td>
-                        <td className="p-2.5 text-right space-x-3">
-                          <button onClick={() => { setEditFnId(fn.function_id); setFnForm({ deptId: fn.department_id, name: fn.function_name, exists: !!fn.exists_flag, remarks: fn.remarks || "" }); }} className="text-sky-400 underline text-[11px]">Edit</button>
-                          <button onClick={() => deleteFn(fn.function_id)} className="text-rose-400 underline text-[11px]">Delete</button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* STEP 5: BUSINESS PROCESSES (Separated Strictly by Company) */}
-      {subTab === "process" && (
-        <div className="space-y-4">
-          <form onSubmit={saveProc} className="bg-[#161f30] p-3 border border-[#253349] grid grid-cols-1 md:grid-cols-6 gap-2 items-end">
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Company (CMP)</label>
-              <select value={proForm.companyId} onChange={e => {
-                const cmp = companies.find(c => c.company_id === e.target.value);
-                const nextDepts = depts.filter(d => d.company_id === e.target.value);
-                const nextDeptId = nextDepts[0]?.department_id || "";
-                const nextFns = functions.filter(f => f.department_id === nextDeptId);
-                setProForm({ ...proForm, companyId: e.target.value, entityId: cmp?.entity_id || proForm.entityId, deptId: nextDeptId, fnId: nextFns[0]?.function_id || "" });
-              }} className="w-full bg-[#0b0f19] border border-[#253349] px-2 py-1 text-slate-100 outline-none">
-                {(companiesForProForm.length > 0 ? companiesForProForm : companies).map(c => (
-                  <option key={c.company_id} value={c.company_id}>{c.entity_id}/{c.company_id} — {c.company_name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Department (DEP)</label>
-              <select value={proForm.deptId} onChange={e => {
-                const nextFns = functions.filter(f => f.department_id === e.target.value);
-                setProForm({ ...proForm, deptId: e.target.value, fnId: nextFns[0]?.function_id || "" });
-              }} className="w-full bg-[#0b0f19] border border-[#253349] px-2 py-1 text-slate-100 outline-none">
-                {(deptsForProForm.length > 0 ? deptsForProForm : depts).map(d => (
-                  <option key={d.department_id} value={d.department_id}>{d.department_id} — {d.department_name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Function (FN)</label>
-              <select value={proForm.fnId} onChange={e => setProForm({ ...proForm, fnId: e.target.value })} className="w-full bg-[#0b0f19] border border-[#253349] px-2 py-1 text-slate-100 outline-none">
-                {(fnsForProForm.length > 0 ? fnsForProForm : functions).map(fn => (
-                  <option key={fn.function_id} value={fn.function_id}>{fn.function_id} — {fn.function_name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="md:col-span-2">
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Process / Activity Name</label>
-              <input value={proForm.name} onChange={e => setProForm({ ...proForm, name: e.target.value })} placeholder="e.g. Monthly Payroll Runs" className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none" required />
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Risk Level</label>
-              <select value={proForm.risk} onChange={e => setProForm({ ...proForm, risk: e.target.value })} className="w-full bg-[#0b0f19] border border-[#253349] px-2 py-1 text-slate-100 outline-none">
-                <option value="CRITICAL">CRITICAL</option>
-                <option value="HIGH">HIGH</option>
-                <option value="MEDIUM">MEDIUM</option>
-                <option value="LOW">LOW</option>
-              </select>
-            </div>
-            <div className="md:col-span-3">
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Description</label>
-              <input value={proForm.desc} onChange={e => setProForm({ ...proForm, desc: e.target.value })} placeholder="Step-by-step summary" className="w-full bg-[#0b0f19] border border-[#253349] px-2.5 py-1 text-slate-100 outline-none" />
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Frequency</label>
-              <select value={proForm.frequency} onChange={e => setProForm({ ...proForm, frequency: e.target.value })} className="w-full bg-[#0b0f19] border border-[#253349] px-2 py-1 text-slate-100 outline-none">
-                <option value="Daily">Daily</option>
-                <option value="Weekly">Weekly</option>
-                <option value="Monthly">Monthly</option>
-                <option value="Yearly / event-based">Yearly / event-based</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-slate-400 uppercase">Format</label>
-              <select value={proForm.format} onChange={e => setProForm({ ...proForm, format: e.target.value })} className="w-full bg-[#0b0f19] border border-[#253349] px-2 py-1 text-slate-100 outline-none">
-                <option value="Digital">Digital</option>
-                <option value="Paper">Paper</option>
-                <option value="Both">Both</option>
-              </select>
-            </div>
-            <div className="flex space-x-1">
-              <button type="submit" className="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3 py-1 text-xs">
-                {editProId ? `Update ${editProId}` : "+ Register Process"}
-              </button>
-              {editProId && (
-                <button type="button" onClick={() => setEditProId(null)} className="bg-[#0b0f19] border border-[#253349] px-2 py-1 text-xs text-slate-300">Cancel</button>
               )}
-            </div>
-          </form>
+            </>
+          )}
 
-          {companiesToDisplay.map(cmp => {
-            const cmpProcs = visibleProcs.filter(p => p.company_id === cmp.company_id);
-            return (
-              <div key={cmp.company_id} className="border border-[#253349]">
-                <div className="bg-[#0b0f19] px-3 py-2 border-b border-[#253349] flex justify-between items-center">
-                  <span className="text-xs font-bold text-sky-400">{cmp.entity_id} / {cmp.company_id} — {cmp.company_name}</span>
-                  <span className="mono-font text-[10px] text-slate-400">{cmpProcs.length} Processes</span>
-                </div>
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#111827] text-slate-400 uppercase text-[10px] font-semibold">
-                    <tr>
-                      <th className="p-2.5 border-b border-[#253349]">PRO ID</th>
-                      <th className="p-2.5 border-b border-[#253349]">Dept → Function</th>
-                      <th className="p-2.5 border-b border-[#253349]">Process Name</th>
-                      <th className="p-2.5 border-b border-[#253349]">Freq / Format</th>
-                      <th className="p-2.5 border-b border-[#253349]">Risk</th>
-                      <th className="p-2.5 border-b border-[#253349] text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#253349]/50">
-                    {cmpProcs.length === 0 ? (
-                      <tr><td colSpan="6" className="p-3 text-center text-slate-500">No processes registered for {cmp.company_name} yet.</td></tr>
-                    ) : cmpProcs.map(p => (
-                      <tr key={p.process_id} className="hover:bg-[#161f30]">
-                        <td className="p-2.5 mono-font font-bold text-sky-400">{p.process_id}</td>
-                        <td className="p-2.5 mono-font text-[10px] text-slate-300">{p.department_id} → {p.function_id || "-"}</td>
-                        <td className="p-2.5">
-                          <div className="font-semibold text-slate-100">{p.process_name}</div>
-                          <div className="text-[10px] text-slate-400 max-w-md truncate">{p.process_description}</div>
-                        </td>
-                        <td className="p-2.5 text-slate-300 text-[11px]">{p.frequency || "Daily"} / {p.format || "Digital"}</td>
-                        <td className="p-2.5">
-                          <span className={`px-1.5 py-0.2 text-[9px] font-bold ${
-                            (p.risk_level || p.inherent_risk_score) === "CRITICAL" ? "bg-rose-500/10 text-rose-400 border border-rose-500/30" :
-                            (p.risk_level || p.inherent_risk_score) === "HIGH" ? "bg-amber-500/10 text-amber-400 border border-amber-500/30" :
-                            "bg-sky-500/10 text-sky-400 border border-sky-500/30"
-                          }`}>
-                            {p.risk_level || p.inherent_risk_score || "MEDIUM"}
-                          </span>
-                        </td>
-                        <td className="p-2.5 text-right space-x-3">
-                          <button onClick={() => { setEditProId(p.process_id); setProForm({ entityId: p.entity_id || cmp.entity_id, companyId: p.company_id || cmp.company_id, deptId: p.department_id || "DEP-01", fnId: p.function_id || "FN-001", name: p.process_name, desc: p.process_description || "", frequency: p.frequency || "Daily", format: p.format || "Digital", involvesPii: p.involves_personal_data || "Yes", otherDepts: p.other_departments || "", risk: p.risk_level || p.inherent_risk_score || "MEDIUM" }); }} className="text-sky-400 underline text-[11px]">Edit</button>
-                          <button onClick={() => deleteProc(p.process_id)} className="text-rose-400 underline text-[11px]">Delete</button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          {level === "function" && (
+            <>
+              <Input
+                label="Function Name *"
+                required
+                value={fnForm.name}
+                onChange={(e) => setFnForm({ ...fnForm, name: e.target.value })}
+                placeholder="e.g. Student Onboarding / Payroll"
+              />
+              <Input
+                label="Remarks"
+                value={fnForm.remarks}
+                onChange={(e) => setFnForm({ ...fnForm, remarks: e.target.value })}
+                placeholder="Brief operational notes"
+              />
+            </>
+          )}
+
+          {level === "process" && (
+            <>
+              <Input
+                label="Process Name *"
+                required
+                value={proForm.name}
+                onChange={(e) => setProForm({ ...proForm, name: e.target.value })}
+                placeholder="e.g. Monthly Salary Disbursement"
+              />
+              <Input
+                label="Description"
+                value={proForm.desc}
+                onChange={(e) => setProForm({ ...proForm, desc: e.target.value })}
+                placeholder="What personal data is processed?"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <Select
+                  label="Risk Level"
+                  value={proForm.risk}
+                  onChange={(e) => setProForm({ ...proForm, risk: e.target.value })}
+                >
+                  {getMasterOptions("riskLevels").map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.value}</option>
+                  ))}
+                </Select>
+                <Select
+                  label="Frequency"
+                  value={proForm.frequency}
+                  onChange={(e) => setProForm({ ...proForm, frequency: e.target.value })}
+                >
+                  <option value="Daily">Daily</option>
+                  <option value="Weekly">Weekly</option>
+                  <option value="Monthly">Monthly</option>
+                  <option value="One-Time">One-Time</option>
+                </Select>
               </div>
-            );
-          })}
-        </div>
-      )}
+            </>
+          )}
+
+          <div className="pt-4 border-t border-hairline flex items-center justify-end gap-2">
+            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit">
+              {editId ? "Save Changes" : `Create ${meta.singular}`}
+            </Button>
+          </div>
+        </form>
+      </Drawer>
     </div>
   );
 }

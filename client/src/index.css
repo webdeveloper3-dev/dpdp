@@ -1,86 +1,140 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --bg-app: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-card: #f1f5f9;
-  --bg-input: #ffffff;
-  --border-main: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
+  --bg-canvas: #ECE9E2;
+  --bg-surface: #F6F4EF;
+  --bg-subtle: #E3DFD6;
+  --bg-hover: #DAD5CA;
+  --border-hairline: #CCC6B8;
+  --text-primary: #1E242B;
+  --text-secondary: #434C56;
+  --text-muted: #656E78;
+  --accent: #0F766E;
+  --accent-hover: #115E59;
+  --accent-secondary: #B45309;
 }
 
 .dark {
-  --bg-app: #0b0f19;
-  --bg-surface: #111827;
-  --bg-card: #161f30;
-  --bg-input: #0b0f19;
-  --border-main: #253349;
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  color-scheme: dark;
+  --bg-canvas: #181C20;
+  --bg-surface: #20252B;
+  --bg-subtle: #272D34;
+  --bg-hover: #303740;
+  --border-hairline: #363E48;
+  --text-primary: #EDEBE6;
+  --text-secondary: #C7C3BA;
+  --text-muted: #938F87;
+  --accent: #14B8A6;
+  --accent-hover: #0D9488;
+  --accent-secondary: #D97706;
 }
 
-/* Industrial Crisp UI (Less Rounded, High Density) */
-* {
-  border-radius: 3px !important;
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover,
+.dark input:-webkit-autofill:focus,
+.dark select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #181C20 inset !important;
+  -webkit-text-fill-color: #EDEBE6 !important;
+  caret-color: #EDEBE6 !important;
+}
+
+.bg-ledger-texture {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%230F766E' stroke-opacity='0.055' stroke-width='1'%3E%3Cpath d='M0 48h96M48 0v96'/%3E%3Ccircle cx='48' cy='48' r='18'/%3E%3Crect x='12' y='12' width='72' height='72' rx='2'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+.dark .bg-ledger-texture {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%2314B8A6' stroke-opacity='0.045' stroke-width='1'%3E%3Cpath d='M0 48h96M48 0v96'/%3E%3Ccircle cx='48' cy='48' r='18'/%3E%3Crect x='12' y='12' width='72' height='72' rx='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+input,
+textarea,
+select {
+  color: var(--text-primary);
+  caret-color: var(--text-primary);
 }
 
 body {
-  background-color: var(--bg-app);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--bg-canvas);
   color: var(--text-primary);
   user-select: text;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-/* Automatic Light-Mode adaptation for surface & text utility classes */
-:root:not(.dark) .bg-\[\#0b0f19\] { background-color: var(--bg-app) !important; }
-:root:not(.dark) .bg-\[\#111827\] { background-color: var(--bg-surface) !important; }
-:root:not(.dark) .bg-\[\#161f30\] { background-color: var(--bg-card) !important; }
-:root:not(.dark) .hover\:bg-\[\#161f30\]:hover { background-color: #e2e8f0 !important; }
-:root:not(.dark) .hover\:bg-\[\#161f30\]\/60:hover { background-color: #f1f5f9 !important; }
-:root:not(.dark) .hover\:bg-\[\#253349\]:hover { background-color: #cbd5e1 !important; }
-:root:not(.dark) .border-\[\#253349\] { border-color: var(--border-main) !important; }
-:root:not(.dark) .border-\[\#253349\]\/50 { border-color: #e2e8f0 !important; }
-:root:not(.dark) .divide-\[\#253349\]\/50 > :not([hidden]) ~ :not([hidden]) { border-color: #e2e8f0 !important; }
-:root:not(.dark) .text-white { color: #0f172a !important; }
-:root:not(.dark) .text-slate-100 { color: #0f172a !important; }
-:root:not(.dark) .text-slate-200 { color: #1e293b !important; }
-:root:not(.dark) .text-slate-300 { color: #334155 !important; }
-:root:not(.dark) .text-slate-400 { color: #64748b !important; }
-:root:not(.dark) .text-slate-500 { color: #64748b !important; }
-:root:not(.dark) .text-sky-400 { color: #0284c7 !important; }
-:root:not(.dark) .text-emerald-400 { color: #059669 !important; }
-:root:not(.dark) .text-amber-400 { color: #d97706 !important; }
-:root:not(.dark) .text-rose-400 { color: #e11d48 !important; }
-:root:not(.dark) .bg-sky-500.text-slate-950 { color: #ffffff !important; background-color: #0284c7 !important; }
-:root:not(.dark) .bg-sky-500.text-slate-950:hover { background-color: #0369a1 !important; }
-
-input, select, textarea {
-  background-color: var(--bg-input) !important;
-  color: var(--text-primary) !important;
+.mono-font {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 500;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3 {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Temporary backward-compatibility bridge for legacy dark utility classes in unmigrated tabs */
+:root:not(.dark) .bg-\[\#0b0f19\] { background-color: var(--bg-canvas) !important; }
+:root:not(.dark) .bg-\[\#111827\] { background-color: var(--bg-surface) !important; }
+:root:not(.dark) .bg-\[\#161f30\] { background-color: var(--bg-subtle) !important; }
+:root:not(.dark) .hover\:bg-\[\#161f30\]:hover { background-color: var(--bg-hover) !important; }
+:root:not(.dark) .hover\:bg-\[\#161f30\]\/60:hover { background-color: var(--bg-subtle) !important; }
+:root:not(.dark) .hover\:bg-\[\#253349\]:hover { background-color: #E5E7EB !important; }
+:root:not(.dark) .border-\[\#253349\] { border-color: var(--border-hairline) !important; }
+:root:not(.dark) .border-\[\#253349\]\/50 { border-color: var(--border-hairline) !important; }
+:root:not(.dark) .divide-\[\#253349\]\/50 > :not([hidden]) ~ :not([hidden]) { border-color: var(--border-hairline) !important; }
+:root:not(.dark) .text-white:not(.bg-brand):not(.bg-rose-600) { color: #111827 !important; }
+:root:not(.dark) .bg-brand.text-white,
+:root:not(.dark) .bg-rose-600.text-white { color: #FFFFFF !important; }
+:root:not(.dark) .text-slate-100 { color: #111827 !important; }
+:root:not(.dark) .text-slate-200 { color: #1F2937 !important; }
+:root:not(.dark) .text-slate-300 { color: #374151 !important; }
+:root:not(.dark) .text-slate-400 { color: #6B7280 !important; }
+:root:not(.dark) .text-slate-500 { color: #6B7280 !important; }
+:root:not(.dark) .text-sky-400 { color: #2563EB !important; }
+:root:not(.dark) .text-emerald-400 { color: #059669 !important; }
+:root:not(.dark) .text-amber-400 { color: #D97706 !important; }
+:root:not(.dark) .text-rose-400 { color: #E11D48 !important; }
+:root:not(.dark) .bg-sky-500.text-slate-950 { color: #FFFFFF !important; background-color: #2563EB !important; }
+:root:not(.dark) .bg-sky-500.text-slate-950:hover { background-color: #1D4ED8 !important; }
+:root:not(.dark) .bg-sky-500\/10 { background-color: rgba(37, 99, 235, 0.08) !important; }
+:root:not(.dark) .border-sky-500\/30 { border-color: rgba(37, 99, 235, 0.25) !important; }
+:root:not(.dark) .border-sky-500\/40 { border-color: rgba(37, 99, 235, 0.35) !important; }
+:root:not(.dark) .bg-emerald-500\/10 { background-color: rgba(5, 150, 105, 0.08) !important; }
+:root:not(.dark) .border-emerald-500\/30 { border-color: rgba(5, 150, 105, 0.25) !important; }
+:root:not(.dark) .bg-rose-500\/10 { background-color: rgba(225, 29, 72, 0.08) !important; }
+:root:not(.dark) .border-rose-500\/30 { border-color: rgba(225, 29, 72, 0.25) !important; }
+
+/* Custom Minimalist Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-
 ::-webkit-scrollbar-track {
-  background: var(--bg-app);
+  background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: var(--border-main);
+  background: #CBD5E1;
+  border-radius: 9999px;
 }
-
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
 ::-webkit-scrollbar-thumb:hover {
-  background: #0284c7;
-}
-
-.mono-font {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  background: #94A3B8;
 }

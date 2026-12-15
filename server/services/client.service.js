@@ -69,6 +69,20 @@ class ClientService {
     return record;
   }
 
+  async updateClient(tenantId, data) {
+    const updates = {};
+    if (data.clientName !== undefined) updates.client_name = data.clientName;
+    if (data.entityName !== undefined) updates.entity_name = data.entityName;
+    if (data.industry !== undefined) updates.industry = data.industry;
+    if (data.cin !== undefined) updates.cin = data.cin;
+    if (data.pan !== undefined) updates.pan = data.pan;
+    if (data.dpoName !== undefined) updates.dpo_name = data.dpoName;
+    if (data.dpoEmail !== undefined) updates.dpo_email = data.dpoEmail;
+    if (data.dpoPhone !== undefined) updates.dpo_phone = data.dpoPhone;
+    await db.update("dpdp_clients", c => c.tenant_id === tenantId, updates);
+    return await db.findOne("dpdp_clients", c => c.tenant_id === tenantId);
+  }
+
   async deleteClient(tenantId) {
     return await db.delete("dpdp_clients", c => c.tenant_id === tenantId);
   }

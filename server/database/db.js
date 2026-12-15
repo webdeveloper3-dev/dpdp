@@ -45,7 +45,10 @@ const TABLE_PKS = {
   dpdp_access_matrix: ["tenant_id", "matrix_id"],
   dpdp_data_processors: ["tenant_id", "processor_id"],
   dpdp_third_party_data: ["tenant_id", "third_party_id"],
-  dpdp_security_safeguards: ["tenant_id", "safeguard_id"]
+  dpdp_security_safeguards: ["tenant_id", "safeguard_id"],
+  dpdp_users: ["user_id"],
+  dpdp_audit_logs: ["log_id"],
+  dpdp_sessions: ["session_id"]
 };
 
 // Initial in-memory table structures matching schema.sql
@@ -73,7 +76,10 @@ let tables = {
   dpdp_access_matrix: [],
   dpdp_data_processors: [],
   dpdp_third_party_data: [],
-  dpdp_security_safeguards: []
+  dpdp_security_safeguards: [],
+  dpdp_users: [],
+  dpdp_audit_logs: [],
+  dpdp_sessions: []
 };
 
 let autoInc = {
@@ -204,6 +210,21 @@ async function initMySQL() {
 
       // Test connection
       const conn = await pool.getConnection();
+
+      // Ensure dynamic runtime tables exist
+      await conn.query(`
+        CREATE TABLE IF NOT EXISTS dpdp_sessions (
+          session_id VARCHAR(64) PRIMARY KEY,
+          user_id VARCHAR(64) NOT NULL,
+          user_name VARCHAR(255),
+          user_role VARCHAR(32),
+          assigned_entities TEXT,
+          is_active TINYINT(1) DEFAULT 1,
+          revoked_at DATETIME NULL,
+          revoked_by VARCHAR(64) NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
 
       // Cache valid column schemas
       for (const tableName of Object.keys(tables)) {
