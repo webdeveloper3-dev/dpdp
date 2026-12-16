@@ -851,7 +851,7 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
             </div>
           )}
 
-          <div className="pt-4 border-t border-hairline flex justify-end gap-2">
+          <div className="sticky bottom-0 -mx-5 -mb-5 px-5 py-3.5 bg-surface border-t border-hairline flex justify-end gap-2 z-20">
             <Button variant="secondary" onClick={() => setDrawerOpen(false)}>Cancel</Button>
             <Button type="submit">{editingId ? "Save Changes" : "Create User"}</Button>
           </div>
