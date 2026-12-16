@@ -226,6 +226,27 @@ export function isEntityAllowed(user, entityId) {
   return list.includes(entityId);
 }
 
+export function isCompanyAllowed(user, companyId) {
+  if (!user || user.role === "SUPER_ADMIN") return true;
+  const list = user.assigned_companies || ["*"];
+  if (list.includes("*")) return true;
+  return list.includes(companyId);
+}
+
+export function isDepartmentAllowed(user, departmentId) {
+  if (!user || user.role === "SUPER_ADMIN") return true;
+  const list = user.assigned_departments || ["*"];
+  if (list.includes("*")) return true;
+  return list.includes(departmentId);
+}
+
+export function isFunctionAllowed(user, functionId) {
+  if (!user || user.role === "SUPER_ADMIN") return true;
+  const list = user.assigned_functions || ["*"];
+  if (list.includes("*")) return true;
+  return list.includes(functionId);
+}
+
 let interceptorInstalled = false;
 let unauthorizedHandler = null;
 

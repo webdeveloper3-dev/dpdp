@@ -1,24 +1,35 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Network, ArrowRight } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import Button from "../../components/ui/Button";
 import Form01Hierarchy from "../../components/Form01Hierarchy";
+import { hasSectionPermission, hasPagePermission } from "../../utils/auth";
 
 const ORG_STEPS = [
-  { id: "entity", num: 1, label: "Entity Group" },
-  { id: "company", num: 2, label: "Company" },
-  { id: "department", num: 3, label: "Department" },
-  { id: "function", num: 4, label: "Function" },
-  { id: "process", num: 5, label: "Process" }
+  { id: "entity", section: "entities", num: 1, label: "Entity Group" },
+  { id: "company", section: "companies", num: 2, label: "Company" },
+  { id: "department", section: "departments", num: 3, label: "Department" },
+  { id: "function", section: "functions", num: 4, label: "Function" },
+  { id: "process", section: "processes", num: 5, label: "Process" }
 ];
 
 export default function OrganizationPage({ tenantId, currentUser, orgRouteState, onOrgRouteChange, onChanged, onNext }) {
-  const orgLevel = orgRouteState?.orgLevel || "entity";
+  const visibleSteps = ORG_STEPS.filter((s) => hasSectionPermission(currentUser, "gov-org", s.section, "view"));
+  const rawLevel = orgRouteState?.orgLevel || "entity";
+  const orgLevel = visibleSteps.some((s) => s.id === rawLevel)
+    ? rawLevel
+    : (visibleSteps[0]?.id || "entity");
   const [orgContext, setOrgContext] = useState({ ent: null, cmp: null, dep: null, fn: null });
 
   const setOrgLevel = (nextLevel) => {
     onOrgRouteChange?.((prev) => ({ ...prev, orgLevel: nextLevel }));
   };
+
+  useEffect(() => {
+    if (visibleSteps.length > 0 && !visibleSteps.some((s) => s.id === rawLevel)) {
+      setOrgLevel(visibleSteps[0].id);
+    }
+  }, [rawLevel, visibleSteps.length]);
 
   const handleContextChange = (ctx) => {
     setOrgContext(ctx);
@@ -96,22 +107,24 @@ export default function OrganizationPage({ tenantId, currentUser, orgRouteState,
         badge={headerInfo.badge}
         title={headerInfo.title}
         description={headerInfo.desc}
-        customSteps={ORG_STEPS}
+        customSteps={visibleSteps}
         activeCustomStep={orgLevel}
         onSelectCustomStep={setOrgLevel}
         action={
-          <Button
-            size="sm"
-            onClick={() =>
-              onNext?.({
-                entityId: orgContext.ent?.entity_id || orgRouteState?.orgEnt || "ALL",
-                companyId: orgContext.cmp?.company_id || orgRouteState?.orgCmp || "ALL"
-              })
-            }
-          >
-            <span>Next: Data &amp; Storage</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Button>
+          hasPagePermission(currentUser, "gov-data", "view") ? (
+            <Button
+              size="sm"
+              onClick={() =>
+                onNext?.({
+                  entityId: orgContext.ent?.entity_id || orgRouteState?.orgEnt || "ALL",
+                  companyId: orgContext.cmp?.company_id || orgRouteState?.orgCmp || "ALL"
+                })
+              }
+            >
+              <span>Next: Data &amp; Storage</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Button>
+          ) : null
         }
       />
       <Form01Hierarchy

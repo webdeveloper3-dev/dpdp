@@ -15,7 +15,13 @@ import {
 } from "lucide-react";
 import { API_BASE } from "../config";
 import { getMasterOptions } from "../utils/masterStore";
-import { canCreateOrEdit, canDeleteRecords, isEntityAllowed } from "../utils/auth";
+import {
+  hasSectionPermission,
+  isEntityAllowed,
+  isCompanyAllowed,
+  isDepartmentAllowed,
+  isFunctionAllowed
+} from "../utils/auth";
 import Button from "./ui/Button";
 import Badge from "./ui/Badge";
 import Input from "./ui/Input";
@@ -43,9 +49,18 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
   // Drill-down level: "entity" -> "company" -> "department" -> "function" -> "process"
   const [internalLevel, setInternalLevel] = useState("entity");
   const level = controlledLevel || internalLevel;
-  const isSuperAdmin = currentUser?.role === "SUPER_ADMIN";
-  const allowWrite = canCreateOrEdit(currentUser) && (level !== "entity" || isSuperAdmin);
-  const allowDelete = canDeleteRecords(currentUser) && (level !== "entity" || isSuperAdmin);
+  const levelSectionMap = {
+    entity: "entities",
+    company: "companies",
+    department: "departments",
+    function: "functions",
+    process: "processes"
+  };
+  const currentSection = levelSectionMap[level] || "entities";
+  const allowCreate = hasSectionPermission(currentUser, "gov-org", currentSection, "create");
+  const allowEdit = hasSectionPermission(currentUser, "gov-org", currentSection, "edit");
+  const allowDelete = hasSectionPermission(currentUser, "gov-org", currentSection, "delete");
+  const allowWrite = allowCreate || allowEdit;
   const setLevel = (next) => {
     setInternalLevel(next);
     onLevelChange?.(next);
@@ -96,10 +111,31 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
         fetch(`${API_BASE}/dpdp/ropa/process?tenant_id=${tenantId}`).then((r) => r.json())
       ]);
       const eItems = (rE.success ? rE.items : []).filter((e) => isEntityAllowed(currentUser, e.entity_id));
-      const cItems = rC.success ? rC.items : [];
-      const dItems = rD.success ? rD.items : [];
-      const fItems = rF.success ? rF.items : [];
-      const pItems = rP.success ? rP.items : [];
+      const allowedEntIds = new Set(eItems.map((e) => e.entity_id));
+      const cItems = (rC.success ? rC.items : []).filter(
+        (c) => (!c.entity_id || allowedEntIds.has(c.entity_id)) && isCompanyAllowed(currentUser, c.company_id)
+      );
+      const allowedCmpIds = new Set(cItems.map((c) => c.company_id));
+      const dItems = (rD.success ? rD.items : []).filter(
+        (d) =>
+          (!d.entity_id || allowedEntIds.has(d.entity_id)) &&
+          (!d.company_id || allowedCmpIds.has(d.company_id)) &&
+          isDepartmentAllowed(currentUser, d.department_id)
+      );
+      const allowedDepIds = new Set(dItems.map((d) => d.department_id));
+      const fItems = (rF.success ? rF.items : []).filter(
+        (f) =>
+          (!f.department_id || allowedDepIds.has(f.department_id)) &&
+          isFunctionAllowed(currentUser, f.function_id)
+      );
+      const allowedFnIds = new Set(fItems.map((f) => f.function_id));
+      const pItems = (rP.success ? rP.items : []).filter(
+        (p) =>
+          (!p.entity_id || allowedEntIds.has(p.entity_id)) &&
+          (!p.company_id || allowedCmpIds.has(p.company_id)) &&
+          (!p.department_id || allowedDepIds.has(p.department_id)) &&
+          (!p.function_id || allowedFnIds.has(p.function_id))
+      );
       setEntities(eItems);
       setCompanies(cItems);
       setDepts(dItems);
@@ -486,15 +522,17 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
       {/* Interactive Drill-Down Breadcrumb Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-surface border border-hairline rounded-xl px-4 py-3 shadow-soft">
         <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
-          <button
-            type="button"
-            onClick={goToEntityLevel}
-            className={`px-2 py-1 rounded-md font-medium transition-colors ${
-              level === "entity" ? "bg-brand/10 text-brand" : "text-ink-secondary hover:bg-hover"
-            }`}
-          >
-            All Entity Groups
-          </button>
+          {hasSectionPermission(currentUser, "gov-org", "entities", "view") && (
+            <button
+              type="button"
+              onClick={goToEntityLevel}
+              className={`px-2 py-1 rounded-md font-medium transition-colors ${
+                level === "entity" ? "bg-brand/10 text-brand" : "text-ink-secondary hover:bg-hover"
+              }`}
+            >
+              All Entity Groups
+            </button>
+          )}
 
           {selEnt && (
             <>
@@ -585,7 +623,7 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
                 className="h-8 pl-8 pr-3 w-48 sm:w-56 rounded-md bg-canvas border border-hairline text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand"
               />
             </div>
-            {allowWrite && (
+            {allowCreate && (
               <Button size="sm" onClick={openCreate}>
                 <Plus className="w-3.5 h-3.5" strokeWidth={2} />
                 Add {meta.singular}
@@ -605,8 +643,8 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
               icon={LevelIcon}
               title={`No ${meta.title.toLowerCase()} yet`}
               description={meta.subtitle}
-              actionLabel={`+ Add ${meta.singular}`}
-              onAction={openCreate}
+              actionLabel={allowCreate ? `+ Add ${meta.singular}` : undefined}
+              onAction={allowCreate ? openCreate : undefined}
             />
           </div>
         ) : (
@@ -730,7 +768,7 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
                       </td>
                       <td className="py-3.5 px-4 text-right">
                         <div className="inline-flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                          {allowWrite && (
+                          {allowEdit && (
                             <button
                               type="button"
                               onClick={handleEdit}
@@ -749,6 +787,9 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
+                          )}
+                          {!allowEdit && !allowDelete && (
+                            <span className="text-[11px] text-ink-muted">View only</span>
                           )}
                         </div>
                       </td>
