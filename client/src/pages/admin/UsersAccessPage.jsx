@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { UserCog, Plus, Search, Pencil, Trash2, ShieldCheck, RotateCcw } from "lucide-react";
+import { UserCog, Plus, Search, Pencil, Trash2, ShieldCheck, RotateCcw, ChevronRight, ChevronDown } from "lucide-react";
 import { API_BASE } from "../../config";
 import { PORTAL_MODULES, ALL_PORTAL_PAGES, getDefaultPermissionsForRole } from "../../utils/auth";
 import PageHeader from "../../components/ui/PageHeader";
@@ -24,6 +24,8 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
   const confirmAction = useConfirm();
   const [users, setUsers] = useState([]);
   const [entities, setEntities] = useState([]);
+  const [departments, setDepartments] = useState([]);
+  const [expandedPages, setExpandedPages] = useState({ "gov-org": true, "gov-data": true });
   const [search, setSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -34,18 +36,22 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
     role: "ENTITY_ADMIN",
     allEntities: false,
     assigned_entities: [],
+    allDepartments: true,
+    assigned_departments: [],
     permissions: getDefaultPermissionsForRole("ENTITY_ADMIN"),
     is_active: true
   });
 
   const loadAll = async () => {
     try {
-      const [rU, rE] = await Promise.all([
+      const [rU, rE, rD] = await Promise.all([
         fetch(`${API_BASE}/dpdp/users`).then((r) => r.json()),
-        fetch(`${API_BASE}/dpdp/ropa/entity?tenant_id=${tenantId}`).then((r) => r.json())
+        fetch(`${API_BASE}/dpdp/ropa/entity?tenant_id=${tenantId}`).then((r) => r.json()),
+        fetch(`${API_BASE}/dpdp/ropa/department?tenant_id=${tenantId}`).then((r) => r.json())
       ]);
       if (rU.success) setUsers(rU.users);
       if (rE.success) setEntities(rE.items);
+      if (rD.success) setDepartments(rD.items || []);
     } catch (_) {
       addToast("Failed to load users", "error");
     }
@@ -64,6 +70,8 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
       role: "ENTITY_ADMIN",
       allEntities: false,
       assigned_entities: entities[0] ? [entities[0].entity_id] : [],
+      allDepartments: true,
+      assigned_departments: [],
       permissions: getDefaultPermissionsForRole("ENTITY_ADMIN"),
       is_active: true
     });
@@ -72,10 +80,21 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
 
   const startEdit = (u) => {
     const isAll = (u.assigned_entities || []).includes("*");
+    const isAllDepts = !u.assigned_departments || u.assigned_departments.includes("*");
     const roleDefaults = getDefaultPermissionsForRole(u.role || "VIEWER");
     const mergedPerms = {};
     for (const p of ALL_PORTAL_PAGES) {
-      mergedPerms[p.id] = u.permissions?.[p.id] ? { ...roleDefaults[p.id], ...u.permissions[p.id] } : { ...roleDefaults[p.id] };
+      const base = u.permissions?.[p.id] ? { ...roleDefaults[p.id], ...u.permissions[p.id] } : { ...roleDefaults[p.id] };
+      if (p.sections) {
+        const mergedSections = {};
+        for (const sec of p.sections) {
+          mergedSections[sec.id] = u.permissions?.[p.id]?.sections?.[sec.id]
+            ? { ...roleDefaults[p.id]?.sections?.[sec.id], ...u.permissions[p.id].sections[sec.id] }
+            : { view: Boolean(base.view), create: Boolean(base.create), edit: Boolean(base.edit), delete: Boolean(base.delete) };
+        }
+        base.sections = mergedSections;
+      }
+      mergedPerms[p.id] = base;
     }
     setEditingId(u.user_id);
     setForm({
@@ -85,10 +104,22 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
       role: u.role || "VIEWER",
       allEntities: isAll,
       assigned_entities: isAll ? [] : u.assigned_entities || [],
+      allDepartments: isAllDepts,
+      assigned_departments: isAllDepts ? [] : u.assigned_departments || [],
       permissions: mergedPerms,
       is_active: u.is_active !== false
     });
     setDrawerOpen(true);
+  };
+
+  const toggleDepartment = (depId) => {
+    setForm((prev) => {
+      const exists = prev.assigned_departments.includes(depId);
+      const next = exists
+        ? prev.assigned_departments.filter((x) => x !== depId)
+        : [...prev.assigned_departments, depId];
+      return { ...prev, assigned_departments: next };
+    });
   };
 
   const togglePagePerm = (pageId, action) => {
@@ -97,11 +128,24 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
       const nextVal = !current[action];
       let nextPage;
       if (action === "view" && !nextVal) {
-        nextPage = { view: false, create: false, edit: false, delete: false };
+        nextPage = { ...current, view: false, create: false, edit: false, delete: false };
       } else if (action !== "view" && nextVal) {
         nextPage = { ...current, view: true, [action]: true };
       } else {
         nextPage = { ...current, [action]: nextVal };
+      }
+      if (current.sections) {
+        const nextSections = {};
+        for (const [secId, secPerm] of Object.entries(current.sections)) {
+          if (action === "view" && !nextVal) {
+            nextSections[secId] = { view: false, create: false, edit: false, delete: false };
+          } else if (action !== "view" && nextVal) {
+            nextSections[secId] = { ...secPerm, view: true, [action]: true };
+          } else {
+            nextSections[secId] = { ...secPerm, [action]: nextVal };
+          }
+        }
+        nextPage.sections = nextSections;
       }
       return {
         ...prev,
@@ -114,11 +158,78 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
     setForm((prev) => {
       const current = prev.permissions?.[pageId] || {};
       const isAll = current.view && current.create && current.edit && current.delete;
+      const nextVal = { view: !isAll, create: !isAll, edit: !isAll, delete: !isAll };
+      if (current.sections) {
+        const nextSections = {};
+        for (const secId of Object.keys(current.sections)) {
+          nextSections[secId] = { ...nextVal };
+        }
+        nextVal.sections = nextSections;
+      }
       return {
         ...prev,
         permissions: {
           ...prev.permissions,
-          [pageId]: { view: !isAll, create: !isAll, edit: !isAll, delete: !isAll }
+          [pageId]: nextVal
+        }
+      };
+    });
+  };
+
+  const toggleSectionPerm = (pageId, secId, action) => {
+    setForm((prev) => {
+      const pagePerm = prev.permissions?.[pageId] || { view: false, create: false, edit: false, delete: false, sections: {} };
+      const curSec = pagePerm.sections?.[secId] || { view: false, create: false, edit: false, delete: false };
+      const nextVal = !curSec[action];
+      let nextSec;
+      if (action === "view" && !nextVal) {
+        nextSec = { view: false, create: false, edit: false, delete: false };
+      } else if (action !== "view" && nextVal) {
+        nextSec = { ...curSec, view: true, [action]: true };
+      } else {
+        nextSec = { ...curSec, [action]: nextVal };
+      }
+      const nextSections = { ...(pagePerm.sections || {}), [secId]: nextSec };
+      const anyView = Object.values(nextSections).some((s) => s.view);
+      const anyCreate = Object.values(nextSections).some((s) => s.create);
+      const anyEdit = Object.values(nextSections).some((s) => s.edit);
+      const anyDelete = Object.values(nextSections).some((s) => s.delete);
+      return {
+        ...prev,
+        permissions: {
+          ...prev.permissions,
+          [pageId]: {
+            view: anyView,
+            create: anyCreate,
+            edit: anyEdit,
+            delete: anyDelete,
+            sections: nextSections
+          }
+        }
+      };
+    });
+  };
+
+  const toggleSectionAll = (pageId, secId) => {
+    setForm((prev) => {
+      const pagePerm = prev.permissions?.[pageId] || { sections: {} };
+      const curSec = pagePerm.sections?.[secId] || {};
+      const isAll = curSec.view && curSec.create && curSec.edit && curSec.delete;
+      const nextSections = {
+        ...(pagePerm.sections || {}),
+        [secId]: { view: !isAll, create: !isAll, edit: !isAll, delete: !isAll }
+      };
+      return {
+        ...prev,
+        permissions: {
+          ...prev.permissions,
+          [pageId]: {
+            view: Object.values(nextSections).some((s) => s.view),
+            create: Object.values(nextSections).some((s) => s.create),
+            edit: Object.values(nextSections).some((s) => s.edit),
+            delete: Object.values(nextSections).some((s) => s.delete),
+            sections: nextSections
+          }
         }
       };
     });
@@ -132,12 +243,20 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
       });
       const nextPerms = { ...prev.permissions };
       for (const p of pages) {
-        nextPerms[p.id] = {
+        const val = {
           view: !allEnabled,
           create: !allEnabled,
           edit: !allEnabled,
           delete: !allEnabled
         };
+        if (p.sections) {
+          const secs = {};
+          for (const sec of p.sections) {
+            secs[sec.id] = { ...val };
+          }
+          val.sections = secs;
+        }
+        nextPerms[p.id] = val;
       }
       return { ...prev, permissions: nextPerms };
     });
@@ -163,6 +282,10 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
         form.role === "SUPER_ADMIN" || form.allEntities
           ? ["*"]
           : form.assigned_entities,
+      assigned_departments:
+        form.role === "SUPER_ADMIN" || form.allDepartments
+          ? ["*"]
+          : form.assigned_departments,
       permissions: form.role === "SUPER_ADMIN" ? null : form.permissions,
       is_active: form.is_active
     };
@@ -390,35 +513,68 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
           </Select>
 
           {form.role !== "SUPER_ADMIN" && (
-            <div className="space-y-2 pt-2 border-t border-hairline">
-              <label className="block text-[12px] font-medium text-ink-secondary">
-                Assign Entities
-              </label>
-              <label className="flex items-center gap-2 text-[13px] text-ink-primary cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.allEntities}
-                  onChange={(e) => setForm({ ...form, allEntities: e.target.checked })}
-                  className="rounded border-hairline"
-                />
-                <span>All Entities (*)</span>
-              </label>
-              {!form.allEntities && (
-                <div className="space-y-1.5 pl-1 pt-1">
-                  {entities.map((ent) => (
-                    <label key={ent.entity_id} className="flex items-center gap-2 text-[13px] text-ink-secondary cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={form.assigned_entities.includes(ent.entity_id)}
-                        onChange={() => toggleEntity(ent.entity_id)}
-                        className="rounded border-hairline"
-                      />
-                      <span className="font-mono text-[12px] text-brand">{ent.entity_id}</span>
-                      <span>{ent.entity_name}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
+            <div className="space-y-3 pt-2 border-t border-hairline">
+              <div className="space-y-2">
+                <label className="block text-[12px] font-medium text-ink-secondary">
+                  Assign Entities
+                </label>
+                <label className="flex items-center gap-2 text-[13px] text-ink-primary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.allEntities}
+                    onChange={(e) => setForm({ ...form, allEntities: e.target.checked })}
+                    className="rounded border-hairline"
+                  />
+                  <span>All Entities (*)</span>
+                </label>
+                {!form.allEntities && (
+                  <div className="space-y-1.5 pl-1 pt-1">
+                    {entities.map((ent) => (
+                      <label key={ent.entity_id} className="flex items-center gap-2 text-[13px] text-ink-secondary cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={form.assigned_entities.includes(ent.entity_id)}
+                          onChange={() => toggleEntity(ent.entity_id)}
+                          className="rounded border-hairline"
+                        />
+                        <span className="font-mono text-[12px] text-brand">{ent.entity_id}</span>
+                        <span>{ent.entity_name}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-hairline/70">
+                <label className="block text-[12px] font-medium text-ink-secondary">
+                  Assign Departments (Department-Wise Access)
+                </label>
+                <label className="flex items-center gap-2 text-[13px] text-ink-primary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.allDepartments}
+                    onChange={(e) => setForm({ ...form, allDepartments: e.target.checked })}
+                    className="rounded border-hairline"
+                  />
+                  <span>All Departments (*)</span>
+                </label>
+                {!form.allDepartments && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-1 pt-1">
+                    {departments.map((dep) => (
+                      <label key={dep.department_id} className="flex items-center gap-2 text-[12.5px] text-ink-secondary cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={form.assigned_departments.includes(dep.department_id)}
+                          onChange={() => toggleDepartment(dep.department_id)}
+                          className="rounded border-hairline"
+                        />
+                        <span className="font-mono text-[11.5px] text-brand">{dep.department_id}</span>
+                        <span className="truncate">{dep.department_name}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -504,33 +660,86 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
                             {mod.pages.map((p) => {
                               const perm = form.permissions?.[p.id] || { view: false, create: false, edit: false, delete: false };
                               const rowAll = perm.view && perm.create && perm.edit && perm.delete;
+                              const hasSections = Array.isArray(p.sections) && p.sections.length > 0;
+                              const isExpanded = Boolean(expandedPages[p.id]);
                               return (
-                                <tr key={p.id} className="hover:bg-hover/50">
-                                  <td className="py-2 px-3">
-                                    <div className="font-medium text-ink-primary">{p.label}</div>
-                                    <div className="text-[11px] text-ink-muted">{p.description}</div>
-                                  </td>
-                                  {["view", "create", "edit", "delete"].map((act) => (
-                                    <td key={act} className="py-2 px-2 text-center">
+                                <React.Fragment key={p.id}>
+                                  <tr className="hover:bg-hover/50">
+                                    <td className="py-2 px-3">
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-medium text-ink-primary">{p.label}</span>
+                                        {hasSections && (
+                                          <button
+                                            type="button"
+                                            onClick={() => setExpandedPages((prev) => ({ ...prev, [p.id]: !prev[p.id] }))}
+                                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-subtle hover:bg-hover text-[10.5px] font-medium text-ink-secondary"
+                                          >
+                                            {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                                            <span>{p.sections.length} Sections</span>
+                                          </button>
+                                        )}
+                                      </div>
+                                      <div className="text-[11px] text-ink-muted">{p.description}</div>
+                                    </td>
+                                    {["view", "create", "edit", "delete"].map((act) => (
+                                      <td key={act} className="py-2 px-2 text-center">
+                                        <input
+                                          type="checkbox"
+                                          checked={Boolean(perm[act])}
+                                          onChange={() => togglePagePerm(p.id, act)}
+                                          aria-label={`${p.label} ${act}`}
+                                          className="rounded border-hairline cursor-pointer accent-brand"
+                                        />
+                                      </td>
+                                    ))}
+                                    <td className="py-2 px-2 text-center">
                                       <input
                                         type="checkbox"
-                                        checked={Boolean(perm[act])}
-                                        onChange={() => togglePagePerm(p.id, act)}
-                                        aria-label={`${p.label} ${act}`}
+                                        checked={Boolean(rowAll)}
+                                        onChange={() => togglePageAll(p.id)}
+                                        aria-label={`${p.label} all permissions`}
                                         className="rounded border-hairline cursor-pointer accent-brand"
                                       />
                                     </td>
-                                  ))}
-                                  <td className="py-2 px-2 text-center">
-                                    <input
-                                      type="checkbox"
-                                      checked={Boolean(rowAll)}
-                                      onChange={() => togglePageAll(p.id)}
-                                      aria-label={`${p.label} all permissions`}
-                                      className="rounded border-hairline cursor-pointer accent-brand"
-                                    />
-                                  </td>
-                                </tr>
+                                  </tr>
+                                  {hasSections && isExpanded && p.sections.map((sec) => {
+                                    const secPerm = perm.sections?.[sec.id] || {
+                                      view: Boolean(perm.view),
+                                      create: Boolean(perm.create),
+                                      edit: Boolean(perm.edit),
+                                      delete: Boolean(perm.delete)
+                                    };
+                                    const secAll = secPerm.view && secPerm.create && secPerm.edit && secPerm.delete;
+                                    return (
+                                      <tr key={`${p.id}-${sec.id}`} className="bg-subtle/25 hover:bg-hover/40">
+                                        <td className="py-1.5 pl-7 pr-3 text-[11.5px] text-ink-secondary">
+                                          <span className="text-ink-muted mr-1.5">↳</span>
+                                          <span>{sec.label}</span>
+                                        </td>
+                                        {["view", "create", "edit", "delete"].map((act) => (
+                                          <td key={act} className="py-1.5 px-2 text-center">
+                                            <input
+                                              type="checkbox"
+                                              checked={Boolean(secPerm[act])}
+                                              onChange={() => toggleSectionPerm(p.id, sec.id, act)}
+                                              aria-label={`${p.label} - ${sec.label} ${act}`}
+                                              className="rounded border-hairline cursor-pointer accent-brand"
+                                            />
+                                          </td>
+                                        ))}
+                                        <td className="py-1.5 px-2 text-center">
+                                          <input
+                                            type="checkbox"
+                                            checked={Boolean(secAll)}
+                                            onChange={() => toggleSectionAll(p.id, sec.id)}
+                                            aria-label={`${p.label} - ${sec.label} all`}
+                                            className="rounded border-hairline cursor-pointer accent-brand"
+                                          />
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </React.Fragment>
                               );
                             })}
                           </tbody>

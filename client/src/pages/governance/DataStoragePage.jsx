@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Database, ArrowRight } from "lucide-react";
+import { hasSectionPermission } from "../../utils/auth";
 import PageHeader from "../../components/ui/PageHeader";
 import Button from "../../components/ui/Button";
 import Form02Catalog from "../../components/governance/Form02Catalog";
@@ -22,6 +23,20 @@ export default function DataStoragePage({
   onNext,
   onSelectStep
 }) {
+  const visibleTabs = [
+    { id: "02", label: `1. PII Fields (${counts.form02_catalog ?? 0})` },
+    { id: "03", label: `2. Applications (${counts.form03_applications ?? 0})` },
+    { id: "10", label: `3. Vendors & DPAs (${counts.form10_processors ?? 0})` },
+    { id: "04", label: `4. Databases & Storage (${counts.form04_storageLocations ?? 0})` },
+    { id: "lineage", label: "5. Cross-Dept Lineage" }
+  ].filter((t) => hasSectionPermission(currentUser, "gov-data", t.id, "view"));
+
+  useEffect(() => {
+    if (visibleTabs.length > 0 && !visibleTabs.some((t) => t.id === subTab)) {
+      setSubTab(visibleTabs[0].id);
+    }
+  }, [subTab, visibleTabs.length]);
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -49,13 +64,7 @@ export default function DataStoragePage({
       />
 
       <div className="inline-flex flex-wrap gap-1.5 bg-subtle/70 p-1 rounded-lg border border-hairline">
-        {[
-          { id: "02", label: `1. PII Fields (${counts.form02_catalog ?? 0})` },
-          { id: "03", label: `2. Applications (${counts.form03_applications ?? 0})` },
-          { id: "10", label: `3. Vendors & DPAs (${counts.form10_processors ?? 0})` },
-          { id: "04", label: `4. Databases & Storage (${counts.form04_storageLocations ?? 0})` },
-          { id: "lineage", label: "5. Cross-Dept Lineage" }
-        ].map((t) => (
+        {visibleTabs.map((t) => (
           <button
             key={t.id}
             type="button"

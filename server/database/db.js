@@ -277,6 +277,10 @@ async function initMySQL() {
         if (!userCols || userCols.length === 0) {
           await conn.query("ALTER TABLE `dpdp_users` ADD COLUMN `permissions` TEXT NULL");
         }
+        const [userDeptCols] = await conn.query("SHOW COLUMNS FROM `dpdp_users` LIKE 'assigned_departments'");
+        if (!userDeptCols || userDeptCols.length === 0) {
+          await conn.query("ALTER TABLE `dpdp_users` ADD COLUMN `assigned_departments` TEXT NULL");
+        }
       } catch (_) {}
 
       try {

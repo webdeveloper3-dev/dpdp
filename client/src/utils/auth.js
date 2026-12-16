@@ -30,10 +30,50 @@ export const PORTAL_MODULES = [
   {
     module: "DPDP Governance Portal",
     pages: [
-      { id: "gov-org", label: "1. Organization (Entity, Dept, Process)", description: "Manage entities, campuses, departments, functions & processes" },
-      { id: "gov-data", label: "2. Data & Storage (PII, Apps, Lineage)", description: "Catalog PII fields, vendors, applications, storage & lineage" },
-      { id: "gov-collection", label: "3. Collection & Purpose (Forms, Purposes)", description: "Collection channels, user groups, purposes & processing activities" },
-      { id: "gov-rules", label: "4. Rules & Safeguards (Retention, RBAC, DPAs)", description: "Retention rules, access matrix, vendor DPAs & security controls" },
+      {
+        id: "gov-org",
+        label: "1. Organization (Entity, Dept, Process)",
+        description: "Manage entities, campuses, departments, functions & processes",
+        sections: [
+          { id: "entities", label: "Entity Groups" },
+          { id: "companies", label: "Companies / Campuses" },
+          { id: "departments", label: "Departments" },
+          { id: "functions", label: "Functions" },
+          { id: "processes", label: "Processes" }
+        ]
+      },
+      {
+        id: "gov-data",
+        label: "2. Data & Storage (PII, Apps, Lineage)",
+        description: "Catalog PII fields, vendors, applications, storage & lineage",
+        sections: [
+          { id: "02", label: "1. PII Fields" },
+          { id: "03", label: "2. Applications" },
+          { id: "10", label: "3. Vendors & DPAs" },
+          { id: "04", label: "4. Databases & Storage" },
+          { id: "lineage", label: "5. Cross-Dept Lineage" }
+        ]
+      },
+      {
+        id: "gov-collection",
+        label: "3. Collection & Purpose (Forms, Purposes)",
+        description: "Collection channels, user groups, purposes & processing activities",
+        sections: [
+          { id: "05", label: "Collection Points" },
+          { id: "06", label: "User Groups & Minors" },
+          { id: "07", label: "Purposes & Activities" }
+        ]
+      },
+      {
+        id: "gov-rules",
+        label: "4. Rules & Safeguards (Retention, RBAC, DPAs)",
+        description: "Retention rules, access matrix, vendor DPAs & security controls",
+        sections: [
+          { id: "08", label: "Retention & Erasure" },
+          { id: "09", label: "Access Roles (RBAC)" },
+          { id: "12", label: "Security Safeguards" }
+        ]
+      },
       { id: "data-flow", label: "Visual Data Flow", description: "Interactive end-to-end data flow diagram & lifecycle explorer" }
     ]
   },
@@ -69,23 +109,33 @@ export const ALL_PORTAL_PAGES = PORTAL_MODULES.flatMap((m) => m.pages);
 export function getDefaultPermissionsForRole(role) {
   const perms = {};
   for (const page of ALL_PORTAL_PAGES) {
+    let base;
     if (role === "SUPER_ADMIN") {
-      perms[page.id] = { view: true, create: true, edit: true, delete: true };
+      base = { view: true, create: true, edit: true, delete: true };
     } else if (role === "ENTITY_ADMIN") {
       const restricted = page.id === "admin-users" || ["crypto", "breach", "integration"].includes(page.id);
-      perms[page.id] = restricted
+      base = restricted
         ? { view: false, create: false, edit: false, delete: false }
         : { view: true, create: true, edit: true, delete: true };
     } else if (role === "EDITOR") {
       const allowed = ["gov-org", "gov-data", "gov-collection", "gov-rules", "data-flow", "notices", "consent", "privacy", "dsr"].includes(page.id);
-      perms[page.id] = allowed
+      base = allowed
         ? { view: true, create: true, edit: true, delete: false }
         : { view: false, create: false, edit: false, delete: false };
     } else {
       const allowed = ["gov-org", "gov-data", "gov-collection", "gov-rules", "data-flow"].includes(page.id);
-      perms[page.id] = allowed
+      base = allowed
         ? { view: true, create: false, edit: false, delete: false }
         : { view: false, create: false, edit: false, delete: false };
+    }
+    if (page.sections) {
+      const sections = {};
+      for (const sec of page.sections) {
+        sections[sec.id] = { ...base };
+      }
+      perms[page.id] = { ...base, sections };
+    } else {
+      perms[page.id] = base;
     }
   }
   return perms;
@@ -99,6 +149,14 @@ export function hasPagePermission(user, pageId, action = "view") {
   }
   const defaults = getDefaultPermissionsForRole(user.role);
   return Boolean(defaults[pageId]?.[action]);
+}
+
+export function hasSectionPermission(user, pageId, sectionId, action = "view") {
+  if (!user) return false;
+  if (user.role === "SUPER_ADMIN") return true;
+  const sec = user.permissions?.[pageId]?.sections?.[sectionId];
+  if (sec) return Boolean(sec[action]);
+  return hasPagePermission(user, pageId, action);
 }
 
 export function canCreateOrEdit(user, pageId = null) {

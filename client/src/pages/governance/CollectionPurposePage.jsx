@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Target, ArrowRight } from "lucide-react";
+import { hasSectionPermission } from "../../utils/auth";
 import PageHeader from "../../components/ui/PageHeader";
 import Button from "../../components/ui/Button";
 import Form05Collection from "../../components/governance/Form05Collection";
@@ -20,6 +21,18 @@ export default function CollectionPurposePage({
   onNext,
   onSelectStep
 }) {
+  const visibleTabs = [
+    { id: "05", label: `Collection Points (${counts.form05_collectionPoints ?? 0})` },
+    { id: "06", label: `User Groups & Minors (${counts.form06_principalCategories ?? 0})` },
+    { id: "07", label: `Purposes & Activities (${counts.form07_purposes ?? 0})` }
+  ].filter((t) => hasSectionPermission(currentUser, "gov-collection", t.id, "view"));
+
+  useEffect(() => {
+    if (visibleTabs.length > 0 && !visibleTabs.some((t) => t.id === subTab)) {
+      setSubTab(visibleTabs[0].id);
+    }
+  }, [subTab, visibleTabs.length]);
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -47,11 +60,7 @@ export default function CollectionPurposePage({
       />
 
       <div className="inline-flex flex-wrap gap-1.5 bg-subtle/70 p-1 rounded-lg border border-hairline">
-        {[
-          { id: "05", label: `Collection Points (${counts.form05_collectionPoints ?? 0})` },
-          { id: "06", label: `User Groups & Minors (${counts.form06_principalCategories ?? 0})` },
-          { id: "07", label: `Purposes & Activities (${counts.form07_purposes ?? 0})` }
-        ].map((t) => (
+        {visibleTabs.map((t) => (
           <button
             key={t.id}
             type="button"

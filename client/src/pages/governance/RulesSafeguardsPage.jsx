@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Shield, Download } from "lucide-react";
+import { hasSectionPermission } from "../../utils/auth";
 import PageHeader from "../../components/ui/PageHeader";
 import Button from "../../components/ui/Button";
 import Form08Retention from "../../components/governance/Form08Retention";
@@ -20,6 +21,18 @@ export default function RulesSafeguardsPage({
   onExportDossier,
   onSelectStep
 }) {
+  const visibleTabs = [
+    { id: "08", label: `Retention (${counts.form08_retentionRules ?? 0})` },
+    { id: "09", label: `Access Roles (${counts.form09_accessMatrix ?? 0})` },
+    { id: "12", label: `Security Safeguards (${counts.form12_security ?? 0})` }
+  ].filter((t) => hasSectionPermission(currentUser, "gov-rules", t.id, "view"));
+
+  useEffect(() => {
+    if (visibleTabs.length > 0 && !visibleTabs.some((t) => t.id === subTab)) {
+      setSubTab(visibleTabs[0].id);
+    }
+  }, [subTab, visibleTabs.length]);
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -47,11 +60,7 @@ export default function RulesSafeguardsPage({
       />
 
       <div className="inline-flex flex-wrap gap-1.5 bg-subtle/70 p-1 rounded-lg border border-hairline">
-        {[
-          { id: "08", label: `Retention (${counts.form08_retentionRules ?? 0})` },
-          { id: "09", label: `Access Roles (${counts.form09_accessMatrix ?? 0})` },
-          { id: "12", label: `Security Safeguards (${counts.form12_security ?? 0})` }
-        ].map((t) => (
+        {visibleTabs.map((t) => (
           <button
             key={t.id}
             type="button"

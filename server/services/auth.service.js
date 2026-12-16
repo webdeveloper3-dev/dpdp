@@ -67,6 +67,7 @@ function sanitizeUser(u) {
     email: u.email,
     role: u.role,
     assigned_entities: parseEntities(u.assigned_entities),
+    assigned_departments: parseEntities(u.assigned_departments),
     permissions: parsePermissions(u.permissions),
     is_active: Boolean(u.is_active),
     created_at: u.created_at
@@ -151,6 +152,9 @@ class AuthService {
     const entities = Array.isArray(data.assigned_entities) && data.assigned_entities.length > 0
       ? data.assigned_entities
       : ["*"];
+    const departments = Array.isArray(data.assigned_departments) && data.assigned_departments.length > 0
+      ? data.assigned_departments
+      : ["*"];
 
     const record = await db.insert("dpdp_users", {
       user_id: userId,
@@ -159,6 +163,7 @@ class AuthService {
       password_hash: hashPassword(data.password || "User@123"),
       role: data.role || "VIEWER",
       assigned_entities: JSON.stringify(entities),
+      assigned_departments: JSON.stringify(departments),
       permissions: data.permissions ? JSON.stringify(data.permissions) : null,
       is_active: data.is_active !== false ? 1 : 0
     });
@@ -173,6 +178,11 @@ class AuthService {
     if (data.assigned_entities !== undefined) {
       updates.assigned_entities = JSON.stringify(
         Array.isArray(data.assigned_entities) && data.assigned_entities.length > 0 ? data.assigned_entities : ["*"]
+      );
+    }
+    if (data.assigned_departments !== undefined) {
+      updates.assigned_departments = JSON.stringify(
+        Array.isArray(data.assigned_departments) && data.assigned_departments.length > 0 ? data.assigned_departments : ["*"]
       );
     }
     if (data.permissions !== undefined) {
