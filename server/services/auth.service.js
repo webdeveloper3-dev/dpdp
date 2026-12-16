@@ -88,6 +88,16 @@ class AuthService {
       return null;
     }
     const safe = sanitizeUser(user);
+    const nowIso = new Date().toISOString();
+    await db.update(
+      "dpdp_sessions",
+      (s) => s.user_id === safe.user_id && Boolean(s.is_active),
+      {
+        is_active: 0,
+        revoked_at: nowIso,
+        revoked_by: `${safe.user_id} (new login)`
+      }
+    );
     const sessionId = `SES-${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
     await db.insert("dpdp_sessions", {
       session_id: sessionId,
@@ -96,7 +106,7 @@ class AuthService {
       user_role: safe.role,
       assigned_entities: JSON.stringify(safe.assigned_entities),
       is_active: 1,
-      created_at: new Date().toISOString()
+      created_at: nowIso
     });
     const token = signToken({ user_id: safe.user_id, role: safe.role, session_id: sessionId });
     return { token, user: safe, session_id: sessionId };

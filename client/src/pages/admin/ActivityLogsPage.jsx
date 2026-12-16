@@ -242,14 +242,17 @@ export default function ActivityLogsPage({ currentUser, onForceLogout }) {
                               <Button
                                 variant="danger"
                                 size="sm"
+                                className="!bg-rose-600 hover:!bg-rose-700 !text-white !border-rose-700 dark:!bg-rose-600 dark:hover:!bg-rose-500 dark:!text-white shadow-sm"
                                 loading={revokingId === s.session_id}
                                 onClick={() => handleLogoutSession(s)}
                               >
-                                <LogOut className="w-3.5 h-3.5" />
-                                <span>{isCurrent ? "Logout Me" : "Logout User"}</span>
+                                <LogOut className="w-3.5 h-3.5 text-white" />
+                                <span className="text-white font-semibold">{isCurrent ? "Logout Me" : "Logout User"}</span>
                               </Button>
                             ) : (
-                              <span className="text-[12px] text-ink-muted">Ended</span>
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11.5px] font-medium bg-subtle text-ink-muted">
+                                Logged Out
+                              </span>
                             )}
                           </td>
                         </tr>

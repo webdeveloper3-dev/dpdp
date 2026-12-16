@@ -312,7 +312,10 @@ export default function App() {
           onGoHome={() => setShowLanding(true)}
           onOpenCommandPalette={() => setCmdOpen(true)}
           currentUser={authUser}
-          onLogout={() => {
+          onLogout={async () => {
+            try {
+              await fetch(`${API_BASE}/dpdp/auth/logout`, { method: "POST" });
+            } catch (_) {}
             clearAuthSession();
             setAuthUser(null);
           }}

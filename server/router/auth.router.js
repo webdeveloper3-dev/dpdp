@@ -29,6 +29,24 @@ router.post("/login", async (req, res, next) => {
   }
 });
 
+router.post("/logout", attachUser, requireAuth, async (req, res, next) => {
+  try {
+    if (req.user?.session_id) {
+      await authService.revokeSession(req.user.session_id, req.user).catch(() => null);
+    }
+    await auditService.recordLog({
+      user: req.user,
+      actionType: "LOGOUT",
+      module: "Auth Session",
+      recordId: req.user?.session_id || req.user?.user_id,
+      details: `${req.user?.full_name || req.user?.user_id} signed out`
+    });
+    return res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get("/me", attachUser, requireAuth, (req, res) => {
   return res.json({ success: true, user: req.user });
 });
