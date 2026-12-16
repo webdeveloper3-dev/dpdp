@@ -495,8 +495,14 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
         width="max-w-2xl"
         title={editingId ? `Edit User (${editingId})` : "Create New User"}
         subtitle="Assign role, Entity scope, and module/page-wise CRUD permissions."
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>Cancel</Button>
+            <Button type="submit" form="user-access-form">{editingId ? "Save Changes" : "Create User"}</Button>
+          </div>
+        }
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form id="user-access-form" onSubmit={handleSave} className="space-y-4">
           <Input
             label="Full Name *"
             required
@@ -851,10 +857,6 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
             </div>
           )}
 
-          <div className="sticky bottom-0 -mx-5 -mb-5 px-5 py-3.5 bg-surface border-t border-hairline flex justify-end gap-2 z-20">
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>Cancel</Button>
-            <Button type="submit">{editingId ? "Save Changes" : "Create User"}</Button>
-          </div>
         </form>
       </Drawer>
     </div>
