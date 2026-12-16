@@ -3,6 +3,7 @@ import { API_BASE } from "../../config";
 import { nextId } from "../../utils/id";
 import { getMasterOptions } from "../../utils/masterStore";
 import { useToast } from "../ui/Toast";
+import { useConfirm } from "../ui/ConfirmDialog";
 import Drawer from "../ui/Drawer";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -13,6 +14,7 @@ import { Plus, Search, Pencil, Trash2, Database, AppWindow, HardDrive, FolderKan
 
 export default function Form08Detail({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [rules, setRules] = useState([]);
   const [purposes, setPurposes] = useState([]);
   const [search, setSearch] = useState("");
@@ -54,6 +56,13 @@ export default function Form08Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   const handleAdd = async (e) => {
     e.preventDefault();
     const rid = editingId || nextId(rules, 'rule_id', 'RET-');
+    const ok = await confirmAction({
+      title: editingId ? `Update Retention Rule ${rid}?` : `Add Retention Rule ${rid}?`,
+      message: `Save retention rule (${newRule.periodDays} days • ${newRule.action})?`,
+      confirmLabel: editingId ? "Save Changes" : "Add Rule",
+      variant: "primary"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/retention-rule`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -75,7 +84,13 @@ export default function Form08Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   };
 
   const handleDelete = async (rid) => {
-    if (!confirm(`Delete Retention Rule ${rid}?`)) return;
+    const ok = await confirmAction({
+      title: `Delete Retention Rule ${rid}?`,
+      message: "This will remove the statutory retention & disposal rule.",
+      confirmLabel: "Delete",
+      variant: "danger"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/retention-rule/${rid}?tenant_id=${tenantId}`, { method: "DELETE" });
     addToast(`Retention Rule ${rid} deleted`, "info");
     load();

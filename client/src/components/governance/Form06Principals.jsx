@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { API_BASE } from "../../config";
 import { nextId } from "../../utils/id";
 import { useToast } from "../ui/Toast";
+import { useConfirm } from "../ui/ConfirmDialog";
 import Drawer from "../ui/Drawer";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -21,6 +22,7 @@ function parseGroupMeta(raw = "") {
 
 export default function Form06Detail({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [cats, setCats] = useState([]);
   const [processes, setProcesses] = useState([]);
   const [purposes, setPurposes] = useState([]);
@@ -73,6 +75,13 @@ export default function Form06Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   const handleAdd = async (e) => {
     e.preventDefault();
     const cid = editingId || nextId(cats, "category_id", "DPR-");
+    const ok = await confirmAction({
+      title: editingId ? `Update User Group ${cid}?` : `Add User Group ${cid}?`,
+      message: `Save "${newCat.name}" to Data Principal Categories?`,
+      confirmLabel: editingId ? "Save Changes" : "Add Group",
+      variant: "primary"
+    });
+    if (!ok) return;
     const hasLinks = newCat.procIds.length || newCat.purposeIds.length;
     const formattedName = hasLinks
       ? `${newCat.name.trim()} [Procs: ${newCat.procIds.join(", ") || "None"} | Purposes: ${newCat.purposeIds.join(", ") || "None"}]`
@@ -98,7 +107,13 @@ export default function Form06Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   };
 
   const handleDelete = async (cid) => {
-    if (!confirm(`Delete Category ${cid}?`)) return;
+    const ok = await confirmAction({
+      title: `Delete User Group ${cid}?`,
+      message: "This will remove the Data Principal category.",
+      confirmLabel: "Delete",
+      variant: "danger"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/principal-category/${cid}?tenant_id=${tenantId}`, { method: "DELETE" });
     addToast(`Category ${cid} deleted`, "info");
     load();

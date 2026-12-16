@@ -50,6 +50,7 @@ export default function NoticesPage({ tenantId, client, currentUser }) {
   const [ropa, setRopa] = useState({
     entities: [],
     companies: [],
+    processes: [],
     catalog: [],
     purposes: [],
     processors: [],
@@ -96,13 +97,14 @@ export default function NoticesPage({ tenantId, client, currentUser }) {
     setLoadingReport(true);
     try {
       const q = `tenant_id=${encodeURIComponent(tenantId || "ST_PETER_SCHOOL")}`;
-      const [rEnt, rCmp, rCat, rPur, rProc, rRet, rAcc, rSaf, rPri] = await Promise.all([
+      const [rEnt, rCmp, rPro, rCat, rPur, rProc, rRet, rAcc, rSaf, rPri] = await Promise.all([
         fetch(`${API_BASE}/dpdp/ropa/entity?${q}`).then((r) => r.json()).catch(() => ({})),
         fetch(`${API_BASE}/dpdp/ropa/company?${q}`).then((r) => r.json()).catch(() => ({})),
+        fetch(`${API_BASE}/dpdp/ropa/process?${q}`).then((r) => r.json()).catch(() => ({})),
         fetch(`${API_BASE}/dpdp/ropa/catalog?${q}`).then((r) => r.json()).catch(() => ({})),
         fetch(`${API_BASE}/dpdp/ropa/purpose?${q}`).then((r) => r.json()).catch(() => ({})),
         fetch(`${API_BASE}/dpdp/ropa/processor?${q}`).then((r) => r.json()).catch(() => ({})),
-        fetch(`${API_BASE}/dpdp/ropa/retention?${q}`).then((r) => r.json()).catch(() => ({})),
+        fetch(`${API_BASE}/dpdp/ropa/retention-rule?${q}`).then((r) => r.json()).catch(() => ({})),
         fetch(`${API_BASE}/dpdp/ropa/access-matrix?${q}`).then((r) => r.json()).catch(() => ({})),
         fetch(`${API_BASE}/dpdp/ropa/security-safeguard?${q}`).then((r) => r.json()).catch(() => ({})),
         fetch(`${API_BASE}/dpdp/ropa/principal-category?${q}`).then((r) => r.json()).catch(() => ({}))
@@ -110,6 +112,7 @@ export default function NoticesPage({ tenantId, client, currentUser }) {
       setRopa({
         entities: rEnt.items || [],
         companies: rCmp.items || [],
+        processes: rPro.items || [],
         catalog: rCat.items || [],
         purposes: rPur.items || [],
         processors: rProc.items || [],
@@ -162,12 +165,58 @@ export default function NoticesPage({ tenantId, client, currentUser }) {
     const selectedCompany =
       availableCompanies.find((c) => c.company_id === companyFilter) || null;
     const catalog = ropa.catalog.filter(match);
+    const processes = ropa.processes.filter(match);
     const purposes = ropa.purposes.filter(match);
     const processors = ropa.processors.filter(match);
     const retentions = ropa.retentions.filter(match);
     const access = ropa.access.filter(match);
     const safeguards = ropa.safeguards.filter(match);
     const principals = ropa.principals.filter(match);
+
+    // Group catalog fields dynamically by their Origin Process (like the .docx Category table)
+    const catGroupMap = new Map();
+    catalog.forEach((cat) => {
+      const raw = String(cat.data_element_name || "");
+      const cleanName = raw.replace(/\s*\[.*?\]\s*/g, "").trim();
+      const isOptional = /Optional/i.test(raw);
+      const procIds = String(cat.process_id || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => s && s !== "UNASSIGNED");
+      const originPid = procIds[0] || "GENERAL";
+      const procObj = processes.find((p) => p.process_id === originPid);
+      const catTitle = procObj?.process_name || "General Information";
+      if (!catGroupMap.has(originPid)) {
+        const matchedPur = purposes.find((p) => String(p.purpose_description || "").includes(originPid) || String(p.purpose_description || "").includes(cat.item_id));
+        const purDesc = matchedPur
+          ? String(matchedPur.purpose_description || "").replace(/\s*\[.*?\]\s*/g, "").trim()
+          : `To process and manage ${catTitle.toLowerCase()} for ${serviceCycle}.`;
+        catGroupMap.set(originPid, {
+          id: originPid,
+          category: catTitle,
+          purpose: purDesc,
+          reqFields: [],
+          optFields: []
+        });
+      }
+      const grp = catGroupMap.get(originPid);
+      if (isOptional) grp.optFields.push(cleanName);
+      else grp.reqFields.push(cleanName);
+    });
+
+    const categoryRows = Array.from(catGroupMap.values()).map((g) => {
+      const allFields = [...g.reqFields, ...g.optFields];
+      let reqLabel = "Required";
+      if (g.reqFields.length === 0) reqLabel = "Optional";
+      else if (g.optFields.length > 0) reqLabel = `${g.reqFields.join(", ")} required; others optional`;
+      return {
+        id: g.id,
+        category: g.category,
+        fieldsText: allFields.join(", "),
+        purpose: g.purpose,
+        reqLabel
+      };
+    });
 
     const hasMinors =
       Boolean(selectedEntity?.handles_minors) ||
@@ -180,6 +229,7 @@ export default function NoticesPage({ tenantId, client, currentUser }) {
       selectedEntity,
       selectedCompany,
       catalog,
+      categoryRows,
       purposes,
       requiredPurposes,
       optionalPurposes,
@@ -190,7 +240,7 @@ export default function NoticesPage({ tenantId, client, currentUser }) {
       principals,
       hasMinors
     };
-  }, [ropa, allowedEntities, availableCompanies, allowedEntityIds, entityFilter, companyFilter]);
+  }, [ropa, allowedEntities, availableCompanies, allowedEntityIds, entityFilter, companyFilter, serviceCycle]);
 
   const handleSaveNotice = async (e) => {
     e.preventDefault();
@@ -245,18 +295,23 @@ export default function NoticesPage({ tenantId, client, currentUser }) {
           <meta charset="utf-8" />
           <title>${orgTitle} - DPDP Notice and Consent (${versionTag})</title>
           <style>
-            body { font-family: 'Segoe UI', Arial, sans-serif; color: #1E242B; line-height: 1.55; padding: 36px; max-width: 880px; margin: 0 auto; font-size: 13px; }
-            h1 { font-size: 19px; color: #0F766E; border-bottom: 2px solid #0F766E; padding-bottom: 8px; margin-bottom: 12px; }
-            h2 { font-size: 15px; color: #0F766E; margin-top: 22px; margin-bottom: 8px; border-bottom: 1px solid #CCC6B8; padding-bottom: 4px; }
-            h3 { font-size: 13.5px; color: #1E242B; margin-top: 14px; margin-bottom: 4px; }
-            table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 12px; }
-            th, td { border: 1px solid #CCC6B8; padding: 7px 9px; text-align: left; vertical-align: top; }
-            th { background: #E3DFD6; font-weight: 600; }
-            ul { margin: 6px 0 12px 18px; }
+            @page { size: A4; margin: 18mm 18mm 20mm 18mm; }
+            * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+            body { font-family: Calibri, 'Segoe UI', Arial, sans-serif; color: #1E293B; line-height: 1.5; max-width: 740px; margin: 0 auto; padding: 24px 16px; font-size: 10.5pt; background: #FFFFFF; }
+            h1 { font-size: 14pt; font-weight: 700; color: #1B365D; margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1.5px solid #1B365D; }
+            h2 { font-size: 12.5pt; font-weight: 700; color: #1B365D; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #CBD5E1; }
+            h3 { font-size: 11pt; font-weight: 700; color: #1B365D; margin: 14px 0 5px; }
+            p { margin: 4px 0 8px; }
+            table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 9.5pt; }
+            th, td { border: 1px solid #94A3B8; padding: 6px 8px; text-align: left; vertical-align: top; }
+            th { background-color: #1B365D !important; color: #FFFFFF !important; font-weight: 700; }
+            tbody tr:nth-child(even) td { background-color: #F8FAFC; }
+            tr { page-break-inside: avoid; break-inside: avoid; }
+            ul { margin: 4px 0 10px 20px; padding: 0; list-style-type: disc; }
             li { margin-bottom: 4px; }
-            .box { border: 1px solid #CCC6B8; background: #F6F4EF; padding: 12px; margin: 10px 0; }
-            .badge { display: inline-block; padding: 2px 6px; border: 1px solid #CCC6B8; font-size: 11px; font-weight: 600; }
-            @media print { body { padding: 16px; } }
+            .part-b-section { padding-top: 14px; margin-top: 16px; border-top: 1.5px solid #1B365D; }
+            .confirm-box { border: 1px solid #CBD5E1; background-color: #F1F5F9 !important; padding: 10px 14px; margin: 12px 0; page-break-inside: avoid; break-inside: avoid; }
+            @media print { body { padding: 0; max-width: 100%; } }
           </style>
         </head>
         <body>${reportRef.current.innerHTML}</body>
@@ -280,16 +335,36 @@ export default function NoticesPage({ tenantId, client, currentUser }) {
       <html xmlns:o="urn:schemas-microsoft-com:office:office"
             xmlns:w="urn:schemas-microsoft-com:office:word"
             xmlns="http://www.w3.org/TR/REC-html40">
-      <head><meta charset="utf-8"><title>DPDP Notice & Consent</title>
-      <style>
-        body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #1E242B; }
-        h1 { font-size: 15pt; color: #0F766E; }
-        h2 { font-size: 13pt; color: #0F766E; border-bottom: 1px solid #CCC6B8; }
-        table { width: 100%; border-collapse: collapse; margin: 8px 0; }
-        th, td { border: 1px solid #999; padding: 6px; text-align: left; font-size: 10pt; }
-        th { background: #E3DFD6; }
-      </style></head>
-      <body>${reportRef.current.innerHTML}</body></html>`;
+      <head>
+        <meta charset="utf-8">
+        <title>DPDP Notice &amp; Consent</title>
+        <!--[if gte mso 9]>
+        <xml>
+          <w:WordDocument>
+            <w:View>Print</w:View>
+            <w:Zoom>100</w:Zoom>
+            <w:DoNotOptimizeForBrowser/>
+          </w:WordDocument>
+        </xml>
+        <![endif]-->
+        <style>
+          @page WordSection1 { size: 595.3pt 841.9pt; margin: 54pt 54pt 54pt 54pt; mso-header-margin: 35.4pt; mso-footer-margin: 35.4pt; }
+          div.WordSection1 { page: WordSection1; }
+          body { font-family: Calibri, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1E293B; }
+          h1 { font-size: 14pt; font-weight: bold; color: #1B365D; border-bottom: 1.5pt solid #1B365D; padding-bottom: 4pt; margin: 0 0 6pt 0; }
+          h2 { font-size: 12.5pt; font-weight: bold; color: #1B365D; border-bottom: 1pt solid #CBD5E1; margin: 14pt 0 6pt 0; padding-bottom: 3pt; }
+          h3 { font-size: 11pt; font-weight: bold; color: #1B365D; margin: 10pt 0 4pt 0; }
+          p { margin: 3pt 0 6pt 0; }
+          table { width: 100%; border-collapse: collapse; margin: 8pt 0 12pt 0; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+          th, td { border: 1pt solid #94A3B8; padding: 5pt 7pt; text-align: left; font-size: 9.5pt; vertical-align: top; }
+          th { background-color: #1B365D; color: #FFFFFF; font-weight: bold; }
+          ul { margin: 4pt 0 8pt 18pt; padding: 0; }
+          li { margin-bottom: 3pt; }
+          .confirm-box { border: 1pt solid #CBD5E1; background-color: #F1F5F9; padding: 8pt 10pt; margin-top: 10pt; }
+          .part-b-section { margin-top: 14pt; padding-top: 10pt; border-top: 1.5pt solid #1B365D; }
+        </style>
+      </head>
+      <body><div class="WordSection1">${reportRef.current.innerHTML}</div></body></html>`;
     const blob = new Blob(["\ufeff", html], { type: "application/msword" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -445,199 +520,178 @@ export default function NoticesPage({ tenantId, client, currentUser }) {
           {/* Printable Statutory Document */}
           <div
             ref={reportRef}
-            className="bg-surface border border-hairline rounded p-6 sm:p-8 space-y-6 text-sm text-ink-primary leading-relaxed"
+            className="bg-white text-slate-900 border border-slate-300 rounded-sm p-8 sm:p-12 shadow-soft max-w-[820px] mx-auto space-y-5 text-[13.5px] leading-relaxed"
+            style={{ fontFamily: "Calibri, 'Segoe UI', Arial, sans-serif" }}
           >
-            {/* Document Header */}
-            <div className="border-b-2 border-brand pb-4">
-              <div className="text-xs font-mono uppercase tracking-wider text-brand">
-                DPDP Act 2023 • Approval Copy • {versionTag} • Effective {effectiveDate}
-              </div>
-              <h1 className="text-xl sm:text-2xl font-semibold text-ink-primary mt-1">
-                {fiduciaryName} — DPDP Privacy Notice & Consent
+            {/* Document Header (Matches Official Approval Copy .docx Template) */}
+            <div className="border-b-2 border-[#1B365D] pb-4 space-y-1.5">
+              <h1 className="text-lg sm:text-xl font-bold uppercase tracking-tight text-[#0F2942]">
+                {fiduciaryName} – DPDP Notice and Consent
               </h1>
-              <p className="text-xs text-ink-muted mt-1">
-                Languages Available: English | मराठी | ગુજરાતી | हिन्दी (+ 20 Scheduled Languages) • Cycle: {serviceCycle}
-              </p>
+              <div className="text-xs text-slate-600">
+                Draft prepared {effectiveDate} • Version <strong>{versionTag}</strong>, effective <strong>{effectiveDate}</strong> • {serviceCycle}
+              </div>
+              <div className="text-xs font-medium text-[#1B365D] pt-0.5">
+                Language: English | मराठी | ગુજરાતી | हिन्दी (+ 20 Scheduled Languages)
+              </div>
             </div>
 
             {/* PART A */}
             <div className="space-y-5">
-              <h2 className="text-base font-semibold text-brand border-b border-hairline pb-1.5">
-                Part A – Privacy Notice (Section 5, DPDP Act 2023)
+              <h2 className="text-base font-bold text-[#1B365D] border-b border-slate-300 pb-1.5">
+                Part A – Privacy notice {scoped.hasMinors ? "for admission / minor applicants" : "(Section 5, DPDP Act 2023)"}
               </h2>
 
               <section className="space-y-1.5">
-                <h3 className="font-semibold text-ink-primary">1. Who we are</h3>
-                <p className="text-ink-secondary">
+                <h3 className="font-bold text-slate-900">1. Who we are</h3>
+                <p className="text-slate-700">
                   <strong>{fiduciaryName}</strong>, located at <strong>{fiduciaryAddress}</strong>, is the{" "}
-                  <strong>Data Fiduciary</strong> for personal data collected on <strong>{portalUrl}</strong> for{" "}
+                  <strong>Data Fiduciary</strong> for the personal data collected on <strong>{portalUrl}</strong> for{" "}
                   <strong>{serviceCycle}</strong>.
                 </p>
-                <p className="text-ink-secondary">
+                <p className="text-slate-700">
                   For any question about this notice, contact our Grievance Officer / Data Protection Contact:{" "}
                   <strong>{dpoContact}</strong>.
                 </p>
               </section>
 
               <section className="space-y-1.5">
-                <h3 className="font-semibold text-ink-primary">2. Who this notice is for</h3>
+                <h3 className="font-bold text-slate-900">2. Who this notice is for</h3>
                 {scoped.hasMinors ? (
-                  <p className="text-ink-secondary">
-                    This notice applies to the <strong>parent or lawful guardian</strong> acting on behalf of a child
-                    under 18 years of age (Section 9, DPDP Act 2023). Because the Data Principal is a minor, we will
-                    not process any personal data until the parent or lawful guardian (aged 18+) provides{" "}
+                  <p className="text-slate-700">
+                    This notice is for the <strong>parent or lawful guardian</strong> applying on behalf of a child
+                    under 18 (Section 9, DPDP Act 2023). Because the applicant is under 18, we will not process any
+                    personal data until you, as parent or lawful guardian (at least 18 years old), have given{" "}
                     <strong>Verifiable Parental Consent (VPC)</strong>.
                   </p>
                 ) : (
-                  <p className="text-ink-secondary">
-                    This notice applies to Data Principals ({scoped.principals.map((p) => p.category_name).join(", ") || "Users / Employees / Customers"})
+                  <p className="text-slate-700">
+                    This notice applies to Data Principals ({scoped.principals.map((p) => String(p.category_name || "").replace(/\s*\[.*?\]\s*$/g, "")).join(", ") || "Users / Employees / Customers"})
                     whose personal data is processed through this portal.
                   </p>
                 )}
               </section>
 
-              <section className="space-y-2">
-                <h3 className="font-semibold text-ink-primary">3. The personal data we collect and why</h3>
-                <div className="overflow-x-auto border border-hairline rounded-sm">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-subtle text-ink-secondary uppercase tracking-wider border-b border-hairline">
-                      <tr>
-                        <th className="py-2.5 px-3 font-semibold">Field ID & Sensitivity</th>
-                        <th className="py-2.5 px-3 font-semibold">Personal Data Collected</th>
-                        <th className="py-2.5 px-3 font-semibold">Storage / Control</th>
+              <section className="space-y-2.5">
+                <h3 className="font-bold text-slate-900">3. The personal data we collect and why</h3>
+                <div className="overflow-x-auto border border-slate-300">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr bgcolor="#1B365D" style={{ backgroundColor: "#1B365D", color: "#FFFFFF" }}>
+                        <th bgcolor="#1B365D" className="py-2.5 px-3 font-semibold border border-[#1B365D] w-[20%]" style={{ color: "#FFFFFF", backgroundColor: "#1B365D" }}>Category</th>
+                        <th bgcolor="#1B365D" className="py-2.5 px-3 font-semibold border border-[#1B365D] w-[30%]" style={{ color: "#FFFFFF", backgroundColor: "#1B365D" }}>Personal data collected</th>
+                        <th bgcolor="#1B365D" className="py-2.5 px-3 font-semibold border border-[#1B365D] w-[30%]" style={{ color: "#FFFFFF", backgroundColor: "#1B365D" }}>Purpose</th>
+                        <th bgcolor="#1B365D" className="py-2.5 px-3 font-semibold border border-[#1B365D] w-[20%]" style={{ color: "#FFFFFF", backgroundColor: "#1B365D" }}>Required or optional</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-hairline">
-                      {scoped.catalog.length === 0 ? (
+                    <tbody>
+                      {scoped.categoryRows.length === 0 ? (
                         <tr>
-                          <td colSpan={3} className="py-3 px-3 text-ink-muted italic">
+                          <td colSpan={4} className="py-3 px-3 text-slate-500 italic border border-slate-200">
                             No PII fields cataloged yet for this Entity Group in Form 02.
                           </td>
                         </tr>
                       ) : (
-                        scoped.catalog.map((cat) => (
-                          <tr key={cat.item_id}>
-                            <td className="py-2 px-3 font-mono font-medium">
-                              {cat.item_id} ({cat.classification_level || "STANDARD"})
-                            </td>
-                            <td className="py-2 px-3">{cat.data_element_name}</td>
-                            <td className="py-2 px-3 font-mono">{cat.storage_control || "ENCRYPTED_TEXT"}</td>
+                        <>
+                          {scoped.categoryRows.map((row) => (
+                            <tr key={row.id} className="even:bg-slate-50">
+                              <td className="py-2 px-3 font-semibold text-slate-900 border border-slate-200">{row.category}</td>
+                              <td className="py-2 px-3 text-slate-800 border border-slate-200">{row.fieldsText}</td>
+                              <td className="py-2 px-3 text-slate-700 border border-slate-200">{row.purpose}</td>
+                              <td className="py-2 px-3 text-slate-800 border border-slate-200">{row.reqLabel}</td>
+                            </tr>
+                          ))}
+                          <tr className="even:bg-slate-50">
+                            <td className="py-2 px-3 font-semibold text-slate-900 border border-slate-200">Declarations and consent records</td>
+                            <td className="py-2 px-3 text-slate-800 border border-slate-200">Your answers to each declaration and consent, with the date, time and IP address at which you gave them</td>
+                            <td className="py-2 px-3 text-slate-700 border border-slate-200">To prove that you received this notice and gave consent, as the law requires</td>
+                            <td className="py-2 px-3 text-slate-800 border border-slate-200">Required</td>
                           </tr>
-                        ))
+                        </>
                       )}
                     </tbody>
                   </table>
                 </div>
-
-                <div className="overflow-x-auto border border-hairline rounded-sm mt-2">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-subtle text-ink-secondary uppercase tracking-wider border-b border-hairline">
-                      <tr>
-                        <th className="py-2.5 px-3 font-semibold">Purpose Code</th>
-                        <th className="py-2.5 px-3 font-semibold">Purpose Description & Lawful Basis</th>
-                        <th className="py-2.5 px-3 font-semibold">Required / Optional</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-hairline">
-                      {scoped.purposes.length === 0 ? (
-                        <tr>
-                          <td colSpan={3} className="py-3 px-3 text-ink-muted italic">
-                            No purposes configured yet for this Entity Group in Form 07.
-                          </td>
-                        </tr>
-                      ) : (
-                        scoped.purposes.map((pur) => (
-                          <tr key={pur.purpose_id}>
-                            <td className="py-2 px-3 font-mono font-medium">{pur.purpose_code}</td>
-                            <td className="py-2 px-3">
-                              {pur.purpose_description} <span className="text-ink-muted">({pur.lawful_basis})</span>
-                            </td>
-                            <td className="py-2 px-3 font-semibold">
-                              {pur.is_mandatory ? "Required" : "Optional"}
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="text-xs text-ink-muted">
-                  Items marked <strong>Required</strong> must be completed for the service/application to proceed. You
-                  may leave <strong>Optional</strong> items blank without affecting consideration.
+                <p className="text-xs text-slate-600">
+                  Items marked <strong>Required</strong> must be completed for the application/service to proceed. You
+                  may leave <strong>Optional</strong> items blank; this will not affect consideration.
                 </p>
               </section>
 
               <section className="space-y-1">
-                <h3 className="font-semibold text-ink-primary">4. What we will not do</h3>
-                <ul className="list-disc pl-5 text-ink-secondary space-y-1 text-xs sm:text-sm">
+                <h3 className="font-bold text-slate-900">4. What we will not do</h3>
+                <ul className="list-disc pl-5 text-slate-700 space-y-1 text-xs sm:text-sm">
                   <li>We will not sell your or your child&apos;s personal data.</li>
-                  <li>We will not use personal data for advertising, and we will not direct targeted ads at children.</li>
+                  <li>We will not use personal data for advertising, and we will not direct any advertising at children.</li>
                   <li>We will not track, profile, or monitor behaviour through this portal.</li>
-                  <li>We will not use data for any unlisted purpose without a fresh notice and your consent.</li>
+                  <li>We will not use the data for any purpose other than those listed above without a fresh notice and your consent.</li>
                 </ul>
               </section>
 
               <section className="space-y-1.5">
-                <h3 className="font-semibold text-ink-primary">5. Who we share it with (Data Processors & DPAs)</h3>
-                <p className="text-ink-secondary text-xs sm:text-sm">
-                  We share personal data only with service providers bound by written Data Processing Agreements (Form 10):
+                <h3 className="font-bold text-slate-900">5. Who we share it with</h3>
+                <p className="text-slate-700 text-xs sm:text-sm">
+                  We share personal data only with service providers who process it on our behalf, under written contracts (DPAs) that require them to protect it and use it only on our instructions:
                 </p>
-                <ul className="list-disc pl-5 text-ink-secondary space-y-1 text-xs sm:text-sm">
+                <ul className="list-disc pl-5 text-slate-700 space-y-1 text-xs sm:text-sm">
                   {scoped.processors.length === 0 ? (
                     <li>No external processors configured in Form 10.</li>
                   ) : (
-                    scoped.processors.map((p) => (
-                      <li key={p.processor_id}>
-                        <strong>{p.processor_name}</strong> — {p.service_provided} ({p.data_residency || "India"})
-                      </li>
-                    ))
+                    scoped.processors.map((p) => {
+                      const cleanSvc = String(p.service_provided || "").replace(/\s*\[.*?\]\s*/g, "").trim();
+                      return (
+                        <li key={p.processor_id}>
+                          <strong>{p.processor_name}</strong> — {cleanSvc} ({p.country_hosted || p.data_residency || "India"})
+                        </li>
+                      );
+                    })
                   )}
-                  <li>Government authority, court, or regulator only where required by law.</li>
+                  <li>We will disclose data to a government authority, court, or regulator only where the law requires it.</li>
                 </ul>
               </section>
 
               <section className="space-y-1.5">
-                <h3 className="font-semibold text-ink-primary">6. How long we keep it (Retention & Erasure)</h3>
-                <ul className="list-disc pl-5 text-ink-secondary space-y-1 text-xs sm:text-sm">
+                <h3 className="font-bold text-slate-900">6. How long we keep it</h3>
+                <ul className="list-disc pl-5 text-slate-700 space-y-1 text-xs sm:text-sm">
                   {scoped.retentions.length === 0 ? (
-                    <li>Retention & disposal schedules follow Form 08 statutory retention periods.</li>
+                    <li>Retention &amp; disposal schedules follow Form 08 statutory retention periods.</li>
                   ) : (
                     scoped.retentions.map((r) => (
                       <li key={r.rule_id}>
-                        <strong>{r.trigger_event}</strong>: retained for <strong>{r.retention_days} days</strong>, then{" "}
-                        <strong>{r.disposal_action}</strong>.
+                        <strong>{r.data_category}</strong> ({r.trigger_event || "Purpose Completed"}): kept for{" "}
+                        <strong>{r.retention_months} months</strong>, then erased via <strong>{r.disposal_method}</strong>.
                       </li>
                     ))
                   )}
-                  <li>Consent records and security audit logs: kept for at least 1 year as required by DPDP Rules.</li>
+                  <li>Consent records and security logs: kept for at least 1 year, as the DPDP Rules require, and then deleted.</li>
                 </ul>
               </section>
 
               <section className="space-y-1">
-                <h3 className="font-semibold text-ink-primary">7. Your rights & duties (Sections 11–15)</h3>
-                <ul className="list-disc pl-5 text-ink-secondary space-y-1 text-xs sm:text-sm">
-                  <li>Withdraw consent at any time as easily as you gave it (processing before withdrawal remains lawful).</li>
-                  <li>Request a summary of personal data held, processing activities, and processor sharing.</li>
-                  <li>Correct, complete, update, or erase your personal data.</li>
-                  <li>Raise a grievance with our DPO (response within 15 days, and in any case within 90 days).</li>
-                  <li>Nominate another person under Section 14 to exercise these rights in case of incapacity or passing.</li>
+                <h3 className="font-bold text-slate-900">7. Your rights</h3>
+                <ul className="list-disc pl-5 text-slate-700 space-y-1 text-xs sm:text-sm">
+                  <li>Withdraw consent at any time, as easily as you gave it. Processing done before withdrawal remains lawful.</li>
+                  <li>Get a summary of the personal data we hold, how we have processed it, and with whom we have shared it.</li>
+                  <li>Correct, complete, update, or erase your or your child&apos;s personal data.</li>
+                  <li>Raise a grievance with us. We will respond within 15 days, and in any case within 90 days.</li>
+                  <li>Nominate another person under Section 14 to exercise these rights on your passing away or becoming incapacitated.</li>
                 </ul>
               </section>
 
               <section className="space-y-1">
-                <h3 className="font-semibold text-ink-primary">8. How to use your rights & 9. Data Protection Board</h3>
-                <p className="text-ink-secondary text-xs sm:text-sm">
-                  Use the <strong>User Privacy Center (My Privacy)</strong> on the portal to withdraw consent, export
-                  data, or raise a DSR ticket, or contact <strong>{dpoContact}</strong>. If unsatisfied with our
-                  grievance resolution, you may escalate to the <strong>Data Protection Board of India</strong>.
+                <h3 className="font-bold text-slate-900">8. How to use your rights &amp; 9. Complaints to the Data Protection Board</h3>
+                <p className="text-slate-700 text-xs sm:text-sm">
+                  Use the <strong>User Privacy Center (My Privacy)</strong> page on the portal to withdraw consent, download
+                  data, correct details, or raise a request, or contact <strong>{dpoContact}</strong>. If you are not satisfied
+                  with our response, you may complain to the <strong>Data Protection Board of India</strong>.
                 </p>
               </section>
 
               <section className="space-y-1.5">
-                <h3 className="font-semibold text-ink-primary">10. How we protect your data (Section 8(5))</h3>
-                <ul className="list-disc pl-5 text-ink-secondary space-y-1 text-xs sm:text-sm">
+                <h3 className="font-bold text-slate-900">10. How we protect your data</h3>
+                <ul className="list-disc pl-5 text-slate-700 space-y-1 text-xs sm:text-sm">
                   {scoped.safeguards.length === 0 ? (
-                    <li>Encryption in transit & at rest, role-based access control (RBAC), MFA, and access audit logs.</li>
+                    <li>Encryption in transit &amp; at rest, role-based access control (RBAC), MFA, and access logs.</li>
                   ) : (
                     scoped.safeguards.map((s) => (
                       <li key={s.safeguard_id}>
@@ -647,100 +701,131 @@ export default function NoticesPage({ tenantId, client, currentUser }) {
                   )}
                   {scoped.access.length > 0 && (
                     <li>
-                      Role-Based Access Controls: {scoped.access.map((a) => `${a.role_name} (${a.permission_level})`).join(", ")}.
+                      Role-Based Access Controls: {scoped.access.map((a) => `${a.role_name} (${a.access_permission || a.permission_level || "RBAC"})`).join(", ")}.
                     </li>
                   )}
                 </ul>
               </section>
 
               <section className="space-y-1">
-                <h3 className="font-semibold text-ink-primary">11. Changes to this notice</h3>
-                <p className="text-ink-secondary text-xs sm:text-sm">
-                  Current Version: <strong>{versionTag}</strong> (effective <strong>{effectiveDate}</strong>). Any
-                  material change will present an updated notice and request fresh consent where required.
+                <h3 className="font-bold text-slate-900">11. Changes to this notice</h3>
+                <p className="text-slate-700 text-xs sm:text-sm">
+                  Current Version: <strong>{versionTag}</strong> (effective <strong>{effectiveDate}</strong>). If we change
+                  this notice in a way that affects how your data is used, we will show the new version and ask for fresh consent where needed.
                 </p>
               </section>
             </div>
 
             {/* PART B */}
-            <div className="space-y-4 pt-4 border-t-2 border-hairline">
-              <h2 className="text-base font-semibold text-brand border-b border-hairline pb-1.5">
-                Part B – {scoped.hasMinors ? "Parental Consent Form (Section 6 & Section 9 VPC)" : "Unbundled Consent Form (Section 6)"}
+            <div className="part-b-section space-y-4 pt-5 border-t-2 border-[#1B365D]">
+              <h2 className="text-base font-bold text-[#1B365D] border-b border-slate-300 pb-1.5">
+                Part B – {scoped.hasMinors ? "Parental consent form (Section 6 & Section 9 VPC)" : "Unbundled consent form (Section 6)"}
               </h2>
-              <p className="text-xs text-ink-muted">
-                Shown immediately after Part A, before any personal data field opens. No checkbox is pre-ticked by default.
+              <p className="text-xs text-slate-600">
+                Shown immediately after the notice, before any application field opens. No box is ticked by default. Each optional consent is separate and can be left unticked without affecting the application.
               </p>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 rounded-sm bg-canvas border border-hairline space-y-1.5 text-xs">
-                  <div className="font-semibold text-ink-primary">Step 1 — About the Consenting Person</div>
-                  <div className="text-ink-secondary">• Full Name & Relationship ({scoped.hasMinors ? "Mother / Father / Lawful Guardian" : "Self / Authorized Representative"})</div>
-                  <div className="text-ink-secondary">• Mobile Number (OTP Verified) & Email Address</div>
-                  {scoped.hasMinors && (
-                    <div className="text-ink-secondary">• Child / Applicant Name & Guardianship Document (if legal guardian)</div>
-                  )}
-                </div>
-
-                <div className="p-4 rounded-sm bg-canvas border border-hairline space-y-1.5 text-xs">
-                  <div className="font-semibold text-ink-primary">Step 2 — Identity & Age Verification</div>
-                  <div className="text-ink-secondary">
-                    {scoped.hasMinors
-                      ? "Verify adult status (18+) via Government Photo ID (Masked Aadhaar / PAN / Passport / DL) or DigiLocker. Verification copy deleted after check."
-                      : "Verify Principal identity via OTP / SSO authentication."}
-                  </div>
-                </div>
+              <div className="space-y-2">
+                <div className="font-bold text-xs text-slate-900">Step 1 – About you, the person giving consent</div>
+                <table className="w-full text-left text-xs border-collapse border border-slate-300">
+                  <thead>
+                    <tr bgcolor="#1B365D" style={{ backgroundColor: "#1B365D", color: "#FFFFFF" }}>
+                      <th bgcolor="#1B365D" className="py-2 px-3 font-semibold border border-[#1B365D] w-1/2" style={{ color: "#FFFFFF", backgroundColor: "#1B365D" }}>Field</th>
+                      <th bgcolor="#1B365D" className="py-2 px-3 font-semibold border border-[#1B365D] w-1/2" style={{ color: "#FFFFFF", backgroundColor: "#1B365D" }}>Entry</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="even:bg-slate-50"><td className="py-1.5 px-3 border border-slate-200">Your full name</td><td className="py-1.5 px-3 border border-slate-200 text-slate-500">[text]</td></tr>
+                    <tr className="even:bg-slate-50"><td className="py-1.5 px-3 border border-slate-200">Your relationship to the applicant</td><td className="py-1.5 px-3 border border-slate-200 text-slate-600">{scoped.hasMinors ? "Mother / Father / Lawful guardian" : "Self / Authorized Representative"}</td></tr>
+                    <tr className="even:bg-slate-50"><td className="py-1.5 px-3 border border-slate-200">Mobile number</td><td className="py-1.5 px-3 border border-slate-200 text-slate-500">[verified by OTP]</td></tr>
+                    <tr className="even:bg-slate-50"><td className="py-1.5 px-3 border border-slate-200">Email address</td><td className="py-1.5 px-3 border border-slate-200 text-slate-500">[verified by link or OTP]</td></tr>
+                    {scoped.hasMinors && (
+                      <>
+                        <tr className="even:bg-slate-50"><td className="py-1.5 px-3 border border-slate-200">Applicant&apos;s full name</td><td className="py-1.5 px-3 border border-slate-200 text-slate-500">[text]</td></tr>
+                        <tr className="even:bg-slate-50"><td className="py-1.5 px-3 border border-slate-200">Guardianship document (lawful guardians only)</td><td className="py-1.5 px-3 border border-slate-200 text-slate-500">[upload: court order or other legal document]</td></tr>
+                      </>
+                    )}
+                  </tbody>
+                </table>
               </div>
 
-              <div className="p-4 rounded-sm bg-canvas border border-hairline space-y-3 text-xs">
-                <div className="font-semibold text-ink-primary">Step 3 — Declarations & Unbundled Consent</div>
+              <div className="space-y-1 text-xs">
+                <div className="font-bold text-slate-900">Step 2 – Verify that you are an adult{scoped.hasMinors ? " and the child's parent or guardian" : ""}</div>
+                <p className="text-slate-700">
+                  {scoped.hasMinors
+                    ? "1. Upload a government photo ID (masked Aadhaar, PAN card, passport, driving licence or voter ID) or verify via DigiLocker. Staff check it and delete the verification copy as per retention schedule."
+                    : "Verify Principal identity via OTP / Government Photo ID."}
+                </p>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div className="font-bold text-slate-900">Step 3 – Declarations and consent</div>
 
                 <div className="space-y-1.5">
-                  <div className="font-semibold text-ink-secondary uppercase tracking-wider text-[11px]">Required to Proceed</div>
+                  <div className="font-semibold text-slate-700">Required to proceed</div>
                   <div className="flex items-start gap-2">
-                    <span className="font-mono">[ ]</span>
-                    <span>I have read and understood the Privacy Notice ({versionTag}) in the language of my choice.</span>
+                    <span className="font-mono">☐</span>
+                    <span>I have read and understood the Privacy Notice (version {versionTag}) in the language of my choice.</span>
                   </div>
                   {scoped.hasMinors && (
                     <div className="flex items-start gap-2">
-                      <span className="font-mono">[ ]</span>
-                      <span>I am at least 18 years old and am the parent / lawful guardian of the minor named above.</span>
+                      <span className="font-mono">☐</span>
+                      <span>I am at least 18 years old, and I am the parent / lawful guardian of the applicant named above. The information I give will be true and complete.</span>
                     </div>
                   )}
-                  {scoped.requiredPurposes.map((p) => (
-                    <div key={p.purpose_id} className="flex items-start gap-2">
-                      <span className="font-mono">[ ]</span>
-                      <span>
-                        <strong>{p.purpose_code}:</strong> {p.purpose_description}
-                      </span>
-                    </div>
-                  ))}
+                  {scoped.requiredPurposes.map((p) => {
+                    const cleanDesc = String(p.purpose_description || "").replace(/\s*\[.*?\]\s*/g, "").trim();
+                    return (
+                      <div key={p.purpose_id} className="flex items-start gap-2">
+                        <span className="font-mono">☐</span>
+                        <span>
+                          <strong>Consent to process ({p.purpose_code}):</strong> I consent to <strong>{fiduciaryName}</strong> processing personal data for {cleanDesc}.
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {scoped.optionalPurposes.length > 0 && (
-                  <div className="space-y-1.5 pt-2 border-t border-hairline">
-                    <div className="font-semibold text-ink-secondary uppercase tracking-wider text-[11px]">
-                      Optional — Tick Only If You Agree
+                  <div className="space-y-1.5 pt-2 border-t border-slate-200">
+                    <div className="font-semibold text-slate-700">
+                      Optional – tick only if you agree
                     </div>
-                    {scoped.optionalPurposes.map((p) => (
-                      <div key={p.purpose_id} className="flex items-start gap-2">
-                        <span className="font-mono">[ ]</span>
-                        <span>
-                          <strong>{p.purpose_code}:</strong> {p.purpose_description}
-                        </span>
-                      </div>
-                    ))}
+                    {scoped.optionalPurposes.map((p) => {
+                      const cleanDesc = String(p.purpose_description || "").replace(/\s*\[.*?\]\s*/g, "").trim();
+                      return (
+                        <div key={p.purpose_id} className="flex items-start gap-2">
+                          <span className="font-mono">☐</span>
+                          <span>
+                            <strong>{p.purpose_code}:</strong> {cleanDesc}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
 
-              <div className="p-4 rounded-sm bg-subtle border border-hairline space-y-1.5 text-xs">
-                <div className="font-semibold text-ink-primary">Step 4 — OTP Confirmation & Cryptographic Consent Receipt</div>
-                <p className="text-ink-secondary">
-                  Actions: <strong>[Give consent and continue]</strong> | <strong>[Do not consent]</strong>
+              <div className="space-y-2 text-xs">
+                <div className="font-bold text-slate-900">Step 4 – Confirm</div>
+                <div className="flex flex-wrap gap-3 py-1">
+                  <span className="px-3 py-1.5 font-semibold rounded-sm" style={{ backgroundColor: "#1B365D", color: "#FFFFFF" }}>[Give consent and continue]</span>
+                  <span className="px-3 py-1.5 border border-slate-300 font-semibold rounded-sm" style={{ backgroundColor: "#F1F5F9", color: "#1E293B" }}>[Do not consent]</span>
+                </div>
+                <p className="text-slate-600">
+                  To give your consent, enter the one-time password sent to your mobile number. If you choose &ldquo;Do not consent&rdquo;, no data will be saved and the application will not proceed.
                 </p>
-                <p className="font-mono text-[11px] text-ink-muted">
-                  Receipt Format: Consent Reference ID • Given By • Timestamp • Notice Version ({versionTag}) • SHA-256 Hash • Granted Purposes
-                </p>
+
+                <div className="confirm-box p-3.5 bg-slate-100 border border-slate-300 rounded-sm space-y-1">
+                  <div className="font-bold text-slate-900">Confirmation shown and emailed after consent</div>
+                  <div className="text-slate-700">Thank you. Your consent has been recorded.</div>
+                  <div className="font-mono text-[11px] text-slate-700">
+                    Consent reference: [auto-generated ID] · Given by: [name], [relationship] · Date and time: [timestamp] · Notice version: {versionTag} · Verification: [DigiLocker / ID upload] · Consents given: [list of ticked items]
+                  </div>
+                  <div className="text-slate-600 text-[11px]">
+                    You can withdraw any of these consents at any time from User Privacy Center or by emailing {dpoContact}.
+                  </div>
+                </div>
               </div>
             </div>
           </div>

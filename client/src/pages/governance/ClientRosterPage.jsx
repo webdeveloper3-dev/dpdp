@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { API_BASE } from "../../config";
 import { nextId } from "../../utils/id";
 import { useToast } from "../../components/ui/Toast";
+import { useConfirm } from "../../components/ui/ConfirmDialog";
 import Drawer from "../../components/ui/Drawer";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
@@ -13,6 +14,7 @@ import { Plus, Search, Pencil, Trash2, Building2, Languages, CheckSquare, UserCh
 
 export default function ClientsTab({ clients, selectedTenant, setSelectedTenant, refreshClients, openNewModal }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [editClient, setEditClient] = useState(null);
   const [form, setForm] = useState({ clientName: "", entityName: "", industry: "", cin: "", pan: "", dpoName: "", dpoEmail: "", dpoPhone: "" });
 
@@ -49,7 +51,13 @@ export default function ClientsTab({ clients, selectedTenant, setSelectedTenant,
   };
 
   const handleDelete = async (c) => {
-    if (!confirm(`Delete Client "${c.client_name}" (${c.tenant_id})?`)) return;
+    const ok = await confirmAction({
+      title: `Delete Client "${c.client_name}"?`,
+      message: `Remove client (${c.tenant_id}) and its workspace access?`,
+      confirmLabel: "Delete Client",
+      variant: "danger"
+    });
+    if (!ok) return;
     const res = await fetch(`${API_BASE}/dpdp/clients/${c.tenant_id}`, { method: "DELETE" });
     const j = await res.json();
     if (j.success) {

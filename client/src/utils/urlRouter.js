@@ -80,21 +80,23 @@ export function parseRouteFromLocation() {
     activeTab = "gov-rules";
     const seg = pathname.split("/")[2];
     if (SLUG_TO_RULES_SUB[seg]) rulesSubTab = SLUG_TO_RULES_SUB[seg];
-  } else if (pathname === "/clients") {
+  } else if (pathname.startsWith("/data-flow")) {
+    activeTab = "data-flow";
+  } else if (pathname.startsWith("/clients")) {
     activeTab = "clients";
-  } else if (pathname === "/consent/notices") {
+  } else if (pathname.startsWith("/consent/notices")) {
     activeTab = "notices";
-  } else if (pathname === "/consent/simulator") {
+  } else if (pathname.startsWith("/consent/simulator")) {
     activeTab = "consent";
-  } else if (pathname === "/consent/privacy-center") {
+  } else if (pathname.startsWith("/consent/privacy-center")) {
     activeTab = "privacy";
-  } else if (pathname === "/consent/dsr") {
+  } else if (pathname.startsWith("/consent/dsr")) {
     activeTab = "dsr";
-  } else if (pathname === "/security/crypto") {
+  } else if (pathname.startsWith("/security/crypto")) {
     activeTab = "crypto";
-  } else if (pathname === "/security/breach") {
+  } else if (pathname.startsWith("/security/breach")) {
     activeTab = "breach";
-  } else if (pathname === "/security/sdk") {
+  } else if (pathname.startsWith("/security/sdk")) {
     activeTab = "integration";
   }
 

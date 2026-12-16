@@ -191,8 +191,8 @@ CREATE TABLE IF NOT EXISTS dpdp_principal_categories (
 CREATE TABLE IF NOT EXISTS dpdp_data_catalog (
     tenant_id VARCHAR(64) NOT NULL,
     item_id VARCHAR(32) NOT NULL,
-    process_id VARCHAR(32) NOT NULL,
-    data_element_name VARCHAR(150) NOT NULL, -- Aadhaar, PAN, Mobile, Blood Group, Salary
+    process_id VARCHAR(255) NOT NULL,
+    data_element_name VARCHAR(255) NOT NULL, -- Aadhaar, PAN, Mobile, Blood Group, Salary
     classification_level VARCHAR(20) NOT NULL, -- CRITICAL, HIGH, MEDIUM, LOW
     storage_format VARCHAR(30) NOT NULL DEFAULT 'ENCRYPTED_TEXT',
     has_blind_index BOOLEAN DEFAULT FALSE,

@@ -51,8 +51,8 @@ export default function DataStoragePage({
       <div className="inline-flex flex-wrap gap-1.5 bg-subtle/70 p-1 rounded-lg border border-hairline">
         {[
           { id: "02", label: `1. PII Fields (${counts.form02_catalog ?? 0})` },
-          { id: "10", label: `2. Vendors & DPAs (${counts.form10_processors ?? 0})` },
-          { id: "03", label: `3. Applications (${counts.form03_applications ?? 0})` },
+          { id: "03", label: `2. Applications (${counts.form03_applications ?? 0})` },
+          { id: "10", label: `3. Vendors & DPAs (${counts.form10_processors ?? 0})` },
           { id: "04", label: `4. Databases & Storage (${counts.form04_storageLocations ?? 0})` },
           { id: "lineage", label: "5. Cross-Dept Lineage" }
         ].map((t) => (
@@ -71,8 +71,8 @@ export default function DataStoragePage({
 
       <div className="bg-surface border border-hairline rounded-xl p-5 shadow-soft">
         {subTab === "02" && <Form02Catalog tenantId={tenantId} scopeEntity={scopeEntity} scopeCompany={scopeCompany} />}
-        {subTab === "10" && <Form10Processors tenantId={tenantId} scopeEntity={scopeEntity} scopeCompany={scopeCompany} />}
         {subTab === "03" && <Form03Apps tenantId={tenantId} scopeEntity={scopeEntity} scopeCompany={scopeCompany} />}
+        {subTab === "10" && <Form10Processors tenantId={tenantId} scopeEntity={scopeEntity} scopeCompany={scopeCompany} />}
         {subTab === "04" && <Form04Storage tenantId={tenantId} scopeEntity={scopeEntity} scopeCompany={scopeCompany} />}
         {subTab === "lineage" && <FormLineage tenantId={tenantId} scopeEntity={scopeEntity} scopeCompany={scopeCompany} />}
       </div>

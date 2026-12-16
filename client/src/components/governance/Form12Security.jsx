@@ -3,6 +3,7 @@ import { API_BASE } from "../../config";
 import { nextId } from "../../utils/id";
 import { getMasterOptions } from "../../utils/masterStore";
 import { useToast } from "../ui/Toast";
+import { useConfirm } from "../ui/ConfirmDialog";
 import Drawer from "../ui/Drawer";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -13,6 +14,7 @@ import { Plus, Search, Pencil, Trash2, Database, AppWindow, HardDrive, FolderKan
 
 export default function Form12Detail({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [safeguards, setSafeguards] = useState([]);
   const [search, setSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -43,6 +45,13 @@ export default function Form12Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   const handleAdd = async (e) => {
     e.preventDefault();
     const sid = editingId || nextId(safeguards, 'safeguard_id', 'SAF-');
+    const ok = await confirmAction({
+      title: editingId ? `Update Safeguard ${sid}?` : `Add Safeguard ${sid}?`,
+      message: `Save security safeguard "${newSafe.title}"?`,
+      confirmLabel: editingId ? "Save Changes" : "Add Safeguard",
+      variant: "primary"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/security-safeguard`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -57,7 +66,13 @@ export default function Form12Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   };
 
   const handleDelete = async (sid) => {
-    if (!confirm(`Delete Safeguard ${sid}?`)) return;
+    const ok = await confirmAction({
+      title: `Delete Safeguard ${sid}?`,
+      message: "This will remove the security control record.",
+      confirmLabel: "Delete",
+      variant: "danger"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/security-safeguard/${sid}?tenant_id=${tenantId}`, { method: "DELETE" });
     addToast(`Safeguard ${sid} deleted`, "info");
     load();

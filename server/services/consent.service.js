@@ -62,46 +62,76 @@ class ConsentService {
     };
   }
 
-  async withdrawConsent({ tenantId = "ASCII_GROUP", principalId, purposeId = null, reason = null }) {
+  async withdrawConsent({
+    tenantId = "ASCII_GROUP",
+    principalId,
+    purposeId = null,
+    reason = null,
+    ipAddress = "127.0.0.1",
+    userAgent = "Client Application"
+  }) {
     const consents = await db.all(
       "dpdp_consent_records",
-      c => c.tenant_id === tenantId && c.principal_id === String(principalId) && c.consent_status === "GIVEN"
+      c => c.tenant_id === tenantId && c.principal_id === String(principalId) && c.consent_status !== "WITHDRAWN"
     );
 
     if (consents.length === 0) {
       return { found: false };
     }
 
-    consents.sort((a, b) => new Date(b.given_at) - new Date(a.given_at));
+    consents.sort((a, b) => (Number(b.consent_id) || 0) - (Number(a.consent_id) || 0));
     const latestConsent = consents[0];
     const timestamp = new Date().toISOString();
 
-    if (purposeId) {
-      await db.update(
-        "dpdp_consent_items",
-        item => item.consent_id === latestConsent.consent_id && item.purpose_id === purposeId,
-        { is_granted: false }
-      );
-    } else {
-      await db.update(
-        "dpdp_consent_records",
-        c => c.consent_id === latestConsent.consent_id,
-        { consent_status: "WITHDRAWN", withdrawn_at: timestamp }
-      );
-      await db.update(
-        "dpdp_consent_items",
-        item => item.consent_id === latestConsent.consent_id,
-        { is_granted: false }
-      );
+    const prevItems = await db.all(
+      "dpdp_consent_items",
+      item => item.consent_id === latestConsent.consent_id
+    );
+
+    const nextItems = prevItems.map(item => ({
+      purposeId: item.purpose_id,
+      isGranted: purposeId ? (item.purpose_id === purposeId ? false : Boolean(item.is_granted)) : false
+    }));
+
+    const anyGranted = nextItems.some(i => i.isGranted);
+    const nextStatus = anyGranted ? "PARTIAL_WITHDRAWAL" : "WITHDRAWN";
+
+    const signaturePayload = `${principalId}|${latestConsent.notice_id}|${latestConsent.notice_version}|${timestamp}|${JSON.stringify(nextItems)}|${nextStatus}|dpdp_salt_2026`;
+    const signatureHash = crypto.createHash("sha256").update(signaturePayload).digest("hex");
+
+    // Append a new immutable consent snapshot instead of overwriting the previous record
+    const newRecord = await db.insert("dpdp_consent_records", {
+      tenant_id: tenantId,
+      principal_id: String(principalId),
+      notice_id: latestConsent.notice_id,
+      notice_version: latestConsent.notice_version,
+      consent_status: nextStatus,
+      ip_address: ipAddress,
+      user_agent: userAgent,
+      consent_signature_hash: signatureHash,
+      is_minor: Boolean(latestConsent.is_minor),
+      guardian_principal_id: latestConsent.guardian_principal_id || null,
+      given_at: timestamp,
+      withdrawn_at: timestamp
+    });
+
+    for (const item of nextItems) {
+      await db.insert("dpdp_consent_items", {
+        consent_id: newRecord.consent_id,
+        purpose_id: item.purposeId,
+        is_granted: Boolean(item.isGranted)
+      });
     }
 
     return {
       found: true,
-      consentId: latestConsent.consent_id,
+      consentId: newRecord.consent_id,
+      previousConsentId: latestConsent.consent_id,
       principalId,
       purposeWithdrawn: purposeId || "ALL_PURPOSES",
       withdrawnAt: timestamp,
-      status: purposeId ? "PARTIALLY_WITHDRAWN" : "WITHDRAWN"
+      signatureHash,
+      status: nextStatus
     };
   }
 
@@ -164,6 +194,44 @@ class ConsentService {
       result.push({ ...r, items });
     }
     return result;
+  }
+
+  async listConsents(tenantId = "ASCII_GROUP") {
+    const [records, allItems, purposes] = await Promise.all([
+      db.all("dpdp_consent_records", c => c.tenant_id === tenantId),
+      db.all("dpdp_consent_items"),
+      db.all("dpdp_purposes", p => p.tenant_id === tenantId)
+    ]);
+
+    records.sort((a, b) => new Date(b.given_at) - new Date(a.given_at));
+    return records.map(r => {
+      const items = allItems
+        .filter(ci => ci.consent_id === r.consent_id)
+        .map(ci => {
+          const pur = purposes.find(p => p.purpose_id === ci.purpose_id) || {};
+          return {
+            purposeId: ci.purpose_id,
+            purposeCode: pur.purpose_code || ci.purpose_id,
+            description: pur.purpose_description || "",
+            isMandatory: Boolean(pur.is_mandatory),
+            isGranted: Boolean(ci.is_granted)
+          };
+        });
+      return {
+        consentId: r.consent_id,
+        principalId: r.principal_id,
+        noticeId: r.notice_id,
+        noticeVersion: r.notice_version,
+        status: r.consent_status,
+        isMinor: Boolean(r.is_minor),
+        guardianPrincipalId: r.guardian_principal_id,
+        ipAddress: r.ip_address,
+        givenAt: r.given_at,
+        withdrawnAt: r.withdrawn_at,
+        signature: r.consent_signature_hash,
+        items
+      };
+    });
   }
 }
 

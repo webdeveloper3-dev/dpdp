@@ -9,6 +9,7 @@ import Badge from "../../components/ui/Badge";
 import Drawer from "../../components/ui/Drawer";
 import EmptyState from "../../components/ui/EmptyState";
 import { useToast } from "../../components/ui/Toast";
+import { useConfirm } from "../../components/ui/ConfirmDialog";
 
 const ROLE_BADGE = {
   SUPER_ADMIN: "danger",
@@ -19,6 +20,7 @@ const ROLE_BADGE = {
 
 export default function UsersAccessPage({ tenantId, currentUser }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [users, setUsers] = useState([]);
   const [entities, setEntities] = useState([]);
   const [search, setSearch] = useState("");
@@ -123,7 +125,13 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
   };
 
   const handleDelete = async (u) => {
-    if (!confirm(`Delete user "${u.full_name}" (${u.email})?`)) return;
+    const ok = await confirmAction({
+      title: `Delete User "${u.full_name}"?`,
+      message: `Remove user account (${u.email}) and revoke access?`,
+      confirmLabel: "Delete User",
+      variant: "danger"
+    });
+    if (!ok) return;
     const res = await fetch(`${API_BASE}/dpdp/users/${u.user_id}`, { method: "DELETE" });
     const j = await res.json();
     if (!res.ok || !j.success) {

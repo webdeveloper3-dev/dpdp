@@ -31,6 +31,8 @@ import { API_BASE } from "../../config";
 import PageHeader from "../../components/ui/PageHeader";
 import Button from "../../components/ui/Button";
 import Badge from "../../components/ui/Badge";
+import PiiLifecycleFlow from "../../components/governance/PiiLifecycleFlow";
+import UserDataGraph from "../../components/governance/UserDataGraph";
 
 const CARD_W = 228;
 const CARD_H = 104;
@@ -170,6 +172,7 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
   const [entityFilter, setEntityFilter] = useState("ALL");
   const [companyFilter, setCompanyFilter] = useState("ALL");
   const [flowFilter, setFlowFilter] = useState("all");
+  const [viewSection, setViewSection] = useState("all"); // all | graph | lifecycle
   const [traceItemId, setTraceItemId] = useState("NONE");
   const [lineageHops, setLineageHops] = useState([]);
   const [pulseEnabled, setPulseEnabled] = useState(true);
@@ -199,14 +202,14 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
         ["app", `${API_BASE}/dpdp/ropa/application?${q}`],
         ["str", `${API_BASE}/dpdp/ropa/storage?${q}`],
         ["pur", `${API_BASE}/dpdp/ropa/purpose?${q}`],
-        ["not", `${API_BASE}/dpdp/notice/list?${q}`],
-        ["ret", `${API_BASE}/dpdp/ropa/retention?${q}`],
+        ["not", `${API_BASE}/dpdp/notice/all?${q}`],
+        ["ret", `${API_BASE}/dpdp/ropa/retention-rule?${q}`],
         ["acc", `${API_BASE}/dpdp/ropa/access-matrix?${q}`],
         ["proc", `${API_BASE}/dpdp/ropa/processor?${q}`],
         ["tpd", `${API_BASE}/dpdp/ropa/third-party?${q}`],
         ["saf", `${API_BASE}/dpdp/ropa/security-safeguard?${q}`],
-        ["dsr", `${API_BASE}/dpdp/dsr/list?${q}`],
-        ["brc", `${API_BASE}/dpdp/breach/list?${q}`],
+        ["dsr", `${API_BASE}/dpdp/dsr/requests?${q}`],
+        ["brc", `${API_BASE}/dpdp/breach/incidents?${q}`],
         ["lin", `${API_BASE}/dpdp/ropa/lineage?${q}`]
       ];
       const results = await Promise.all(
@@ -611,6 +614,36 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
         }
       />
 
+      {/* Section Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-surface border border-hairline rounded px-4 py-2">
+        <div className="inline-flex bg-subtle/70 p-0.5 rounded border border-hairline text-xs">
+          {[
+            { id: "all", label: "All Sections" },
+            { id: "graph", label: "1. Architecture Graph" },
+            { id: "user-graph", label: "2. Dynamic User & Dept Graph" },
+            { id: "lifecycle", label: "3. User Data Story (Create → Edit → Delete)" }
+          ].map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setViewSection(s.id)}
+              className={`px-3 py-1.5 rounded-sm font-medium transition-colors ${
+                viewSection === s.id
+                  ? "bg-surface text-ink-primary shadow-sm"
+                  : "text-ink-muted hover:text-ink-primary"
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <span className="text-[11.5px] text-ink-muted">
+          Showing {scopedData.cat.length} PII fields across {scopedData.dep.length} departments
+        </span>
+      </div>
+
+      {(viewSection === "all" || viewSection === "graph") && (
+        <>
       {/* Flow Type Filter & Canvas Controls Bar */}
       <div className="bg-surface border border-hairline rounded px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -862,63 +895,7 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
                   !activeFocusId ||
                   edge.from === activeFocusId ||
                   edge.to === activeFocusId;
-                const tracedHops = useMemo(() => {
-    if (traceItemId === "NONE") return [];
-    const cat = data.cat.find((c) => c.item_id === traceItemId);
-    const procIds = String(cat?.process_id || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter((s) => s && s !== "UNASSIGNED");
-
-    const autoDepts = [];
-    const seen = new Set();
-    procIds.forEach((pid) => {
-      const proc = data.pro.find((p) => p.process_id === pid);
-      if (!proc) return;
-      if (allowedEntityIds && proc.entity_id && !allowedEntityIds.has(proc.entity_id)) return;
-      if (entityFilter !== "ALL" && proc.entity_id && proc.entity_id !== entityFilter) return;
-      if (companyFilter !== "ALL" && proc.company_id && proc.company_id !== companyFilter) return;
-      const depId = proc.department_id || "DEP-01";
-      if (!seen.has(depId)) {
-        seen.add(depId);
-        autoDepts.push({ depId, procId: pid });
-      }
-    });
-
-    const saved = lineageHops.filter((h) => h.item_id === traceItemId);
-    const result = autoDepts.map((entry, idx) => {
-      const match = saved.find((h) => h.to_dept_id === entry.depId);
-      if (match) return match;
-      const deptObj = data.dep.find((d) => d.department_id === entry.depId);
-      return {
-        lineage_id: `auto-${entry.depId}`,
-        item_id: traceItemId,
-        stage_order: idx + 1,
-        from_dept_id: idx === 0 ? "ORIGIN" : autoDepts[idx - 1].depId,
-        to_dept_id: entry.depId,
-        responsible_role: deptObj?.department_head_name || "Department Staff",
-        can_create: idx === 0 ? 1 : 0,
-        can_read: 1,
-        can_update: idx === 0 ? 1 : 0,
-        can_delete: 0,
-        masking_level: idx === 0 ? "UNMASKED" : "MASKED"
-      };
-    });
-
-    saved.forEach((h) => {
-      if (!seen.has(h.to_dept_id)) result.push(h);
-    });
-
-    return result.sort((a, b) => (Number(a.stage_order) || 0) - (Number(b.stage_order) || 0));
-  }, [lineageHops, traceItemId, data.cat, data.pro, data.dep, allowedEntityIds, entityFilter, companyFilter]);
-
-  const deptNameById = (id) => {
-    if (!id || id === "ORIGIN") return "Origin / Intake";
-    const d = data.dep.find((x) => x.department_id === id);
-    return d ? `${d.department_id} — ${d.department_name}` : id;
-  };
-
-  return (
+                return (
                   <g key={edge.id} style={{ opacity: isHighlighted ? 1 : 0.2 }}>
                     <path
                       id={edge.id}
@@ -971,64 +948,7 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
               const items = scopedData[node.id] || [];
               const isSelected = selectedNodeId === node.id;
               const isDimmed = connectedNodeIds && !connectedNodeIds.has(node.id);
-
-              const tracedHops = useMemo(() => {
-    if (traceItemId === "NONE") return [];
-    const cat = data.cat.find((c) => c.item_id === traceItemId);
-    const procIds = String(cat?.process_id || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter((s) => s && s !== "UNASSIGNED");
-
-    const autoDepts = [];
-    const seen = new Set();
-    procIds.forEach((pid) => {
-      const proc = data.pro.find((p) => p.process_id === pid);
-      if (!proc) return;
-      if (allowedEntityIds && proc.entity_id && !allowedEntityIds.has(proc.entity_id)) return;
-      if (entityFilter !== "ALL" && proc.entity_id && proc.entity_id !== entityFilter) return;
-      if (companyFilter !== "ALL" && proc.company_id && proc.company_id !== companyFilter) return;
-      const depId = proc.department_id || "DEP-01";
-      if (!seen.has(depId)) {
-        seen.add(depId);
-        autoDepts.push({ depId, procId: pid });
-      }
-    });
-
-    const saved = lineageHops.filter((h) => h.item_id === traceItemId);
-    const result = autoDepts.map((entry, idx) => {
-      const match = saved.find((h) => h.to_dept_id === entry.depId);
-      if (match) return match;
-      const deptObj = data.dep.find((d) => d.department_id === entry.depId);
-      return {
-        lineage_id: `auto-${entry.depId}`,
-        item_id: traceItemId,
-        stage_order: idx + 1,
-        from_dept_id: idx === 0 ? "ORIGIN" : autoDepts[idx - 1].depId,
-        to_dept_id: entry.depId,
-        responsible_role: deptObj?.department_head_name || "Department Staff",
-        can_create: idx === 0 ? 1 : 0,
-        can_read: 1,
-        can_update: idx === 0 ? 1 : 0,
-        can_delete: 0,
-        masking_level: idx === 0 ? "UNMASKED" : "MASKED"
-      };
-    });
-
-    saved.forEach((h) => {
-      if (!seen.has(h.to_dept_id)) result.push(h);
-    });
-
-    return result.sort((a, b) => (Number(a.stage_order) || 0) - (Number(b.stage_order) || 0));
-  }, [lineageHops, traceItemId, data.cat, data.pro, data.dep, allowedEntityIds, entityFilter, companyFilter]);
-
-  const deptNameById = (id) => {
-    if (!id || id === "ORIGIN") return "Origin / Intake";
-    const d = data.dep.find((x) => x.department_id === id);
-    return d ? `${d.department_id} — ${d.department_name}` : id;
-  };
-
-  return (
+              return (
                 <div
                   key={node.id}
                   onPointerDown={(e) => handleNodePointerDown(e, node.id)}
@@ -1152,6 +1072,16 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
           </div>
         )}
       </div>
+        </>
+      )}
+
+      {(viewSection === "all" || viewSection === "user-graph") && (
+        <UserDataGraph scopedData={scopedData} allData={data} lineageHops={lineageHops} />
+      )}
+
+      {(viewSection === "all" || viewSection === "lifecycle") && (
+        <PiiLifecycleFlow scopedData={scopedData} allData={data} lineageHops={lineageHops} />
+      )}
     </div>
   );
 }

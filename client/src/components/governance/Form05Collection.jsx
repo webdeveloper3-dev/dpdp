@@ -3,6 +3,7 @@ import { API_BASE } from "../../config";
 import { nextId } from "../../utils/id";
 import { getMasterOptions } from "../../utils/masterStore";
 import { useToast } from "../ui/Toast";
+import { useConfirm } from "../ui/ConfirmDialog";
 import Drawer from "../ui/Drawer";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -39,6 +40,7 @@ const MODE_LABELS = {
 
 export default function Form05Detail({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [points, setPoints] = useState([]);
   const [processes, setProcesses] = useState([]);
   const [apps, setApps] = useState([]);
@@ -116,6 +118,13 @@ export default function Form05Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   const handleAdd = async (e) => {
     e.preventDefault();
     const pid = editingId || nextId(points, "point_id", "COL-");
+    const ok = await confirmAction({
+      title: editingId ? `Update Collection Point ${pid}?` : `Add Collection Point ${pid}?`,
+      message: `Save "${newPoint.name}" (${newPoint.mode})?`,
+      confirmLabel: editingId ? "Save Changes" : "Add Collection Point",
+      variant: "primary"
+    });
+    if (!ok) return;
     const hasLinks = newPoint.procIds.length || newPoint.appIds.length || newPoint.groupIds.length;
     const consentWithLinks = hasLinks
       ? `${newPoint.consent.trim()} [Procs: ${newPoint.procIds.join(", ") || "None"} | Apps: ${newPoint.appIds.join(", ") || "None"} | Groups: ${newPoint.groupIds.join(", ") || "None"}]`
@@ -142,7 +151,13 @@ export default function Form05Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   };
 
   const handleDelete = async (pid) => {
-    if (!confirm(`Delete Collection Point ${pid}?`)) return;
+    const ok = await confirmAction({
+      title: `Delete Collection Point ${pid}?`,
+      message: "This will remove the intake channel from your RoPA register.",
+      confirmLabel: "Delete",
+      variant: "danger"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/collection-point/${pid}?tenant_id=${tenantId}`, { method: "DELETE" });
     addToast(`Collection Point ${pid} deleted`, "info");
     load();

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { API_BASE } from "../../config";
 import { getMasterOptions } from "../../utils/masterStore";
 import { useToast } from "../ui/Toast";
+import { useConfirm } from "../ui/ConfirmDialog";
 import Drawer from "../ui/Drawer";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -60,6 +61,7 @@ function parseProcIds(rawProcId = "") {
 
 export default function Form02Detail({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [catalog, setCatalog] = useState([]);
   const [processes, setProcesses] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -379,7 +381,13 @@ export default function Form02Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   };
 
   const handleDelete = async (itemId) => {
-    if (!confirm(`Delete PII Element ${itemId}?`)) return;
+    const ok = await confirmAction({
+      title: `Delete PII Element ${itemId}?`,
+      message: "This will remove the personal data field from Form 02.",
+      confirmLabel: "Delete",
+      variant: "danger"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/catalog/${itemId}?tenant_id=${tenantId}`, { method: "DELETE" });
     addToast(`PII Field ${itemId} deleted`, "info");
     load();

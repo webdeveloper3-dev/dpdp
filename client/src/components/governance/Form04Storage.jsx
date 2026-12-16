@@ -3,6 +3,7 @@ import { API_BASE } from "../../config";
 import { nextId } from "../../utils/id";
 import { getMasterOptions } from "../../utils/masterStore";
 import { useToast } from "../ui/Toast";
+import { useConfirm } from "../ui/ConfirmDialog";
 import Drawer from "../ui/Drawer";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -25,6 +26,7 @@ function parseLocationMeta(raw = "") {
 
 export default function Form04Detail({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [storage, setStorage] = useState([]);
   const [apps, setApps] = useState([]);
   const [vendors, setVendors] = useState([]);
@@ -93,6 +95,13 @@ export default function Form04Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   const handleAdd = async (e) => {
     e.preventDefault();
     const sid = editingId || nextId(storage, "storage_id", "STO-");
+    const ok = await confirmAction({
+      title: editingId ? `Update Storage ${sid}?` : `Add Storage ${sid}?`,
+      message: `Save storage location "${newStorage.name}" (${newStorage.type})?`,
+      confirmLabel: editingId ? "Save Changes" : "Add Storage",
+      variant: "primary"
+    });
+    if (!ok) return;
     const appPart = newStorage.appIds.length > 0 ? newStorage.appIds.join(", ") : "General";
     const hostPart = newStorage.hostVendors.length > 0 ? newStorage.hostVendors.join(", ") : "In-House / On-Premise";
     const formattedLoc = `${newStorage.location.trim()} [App: ${appPart} | Host: ${hostPart}]`;
@@ -118,7 +127,13 @@ export default function Form04Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   };
 
   const handleDelete = async (sid) => {
-    if (!confirm(`Delete Storage Location ${sid}?`)) return;
+    const ok = await confirmAction({
+      title: `Delete Storage Location ${sid}?`,
+      message: "This will remove the storage location from your RoPA register.",
+      confirmLabel: "Delete",
+      variant: "danger"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/storage/${sid}?tenant_id=${tenantId}`, { method: "DELETE" });
     addToast(`Storage ${sid} deleted`, "info");
     load();

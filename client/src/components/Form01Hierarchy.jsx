@@ -24,6 +24,7 @@ import Drawer from "./ui/Drawer";
 import EmptyState from "./ui/EmptyState";
 import { SkeletonTable } from "./ui/Skeleton";
 import { useToast } from "./ui/Toast";
+import { useConfirm } from "./ui/ConfirmDialog";
 
 function nextCode(items, field, prefix, pad = 2) {
   const maxNum = (items || []).reduce((max, item) => {
@@ -35,6 +36,7 @@ function nextCode(items, field, prefix, pad = 2) {
 
 export default function Form01Hierarchy({ tenantId, currentUser, onChanged, controlledLevel, onLevelChange, initialRouteIds, onContextChange }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
@@ -430,7 +432,13 @@ export default function Form01Hierarchy({ tenantId, currentUser, onChanged, cont
   };
 
   const handleDelete = async (endpoint, id, label) => {
-    if (!confirm(`Delete ${label} (${id})?`)) return;
+    const ok = await confirmAction({
+      title: `Delete ${label} (${id})?`,
+      message: "This will delete this organizational record.",
+      confirmLabel: "Delete",
+      variant: "danger"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/${endpoint}/${id}?tenant_id=${tenantId}`, { method: "DELETE" });
     addToast(`${label} ${id} deleted`, "info");
     await reloadAndNotify();

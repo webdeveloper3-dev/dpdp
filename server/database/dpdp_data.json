@@ -790,7 +790,8 @@
         "is_active": 1,
         "created_at": "2026-11-25T23:30:17.000Z",
         "entity_id": "ENT-01",
-        "company_id": "CMP-01"
+        "company_id": "CMP-01",
+        "consent_mechanism": null
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -801,7 +802,8 @@
         "is_active": 1,
         "created_at": "2026-11-25T23:30:17.000Z",
         "entity_id": "ENT-01",
-        "company_id": "CMP-01"
+        "company_id": "CMP-01",
+        "consent_mechanism": null
       },
       {
         "tenant_id": "ASCII_GROUP",
@@ -812,16 +814,17 @@
         "is_active": 1,
         "created_at": "2026-11-25T23:30:17.000Z",
         "entity_id": "ENT-01",
-        "company_id": "CMP-01"
+        "company_id": "CMP-01",
+        "consent_mechanism": null
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
         "point_id": "COL-01",
         "point_name": "School Office Paper Admission Form",
         "channel_type": "PHYSICAL_TO_DIGITAL • Paper Scanned & Entered into ERP",
-        "is_notice_displayed": true,
+        "is_notice_displayed": 1,
         "is_active": 1,
-        "created_at": "2026-12-15T10:55:29.919Z",
+        "created_at": "2026-11-25T23:30:17.000Z",
         "entity_id": "ENT-01",
         "company_id": "CMP-01",
         "consent_mechanism": "Signed Physical Form [Procs: PRO-01, PRO-06 | Apps: APP-01 | Groups: DPR-01, DPR-02]"
@@ -831,9 +834,9 @@
         "point_id": "COL-02",
         "point_name": "Online Parent Admission & Fee Portal (SchoolAid)",
         "channel_type": "DIGITAL • Web Portal / Online Form",
-        "is_notice_displayed": true,
+        "is_notice_displayed": 1,
         "is_active": 1,
-        "created_at": "2026-12-15T10:55:29.935Z",
+        "created_at": "2026-12-15T05:25:29.000Z",
         "entity_id": "ENT-01",
         "company_id": "CMP-01",
         "consent_mechanism": "Unbundled Opt-In Checkbox [Procs: PRO-01, PRO-02, PRO-07 | Apps: APP-01, APP-02, APP-03 | Groups: DPR-01, DPR-02]"
@@ -874,9 +877,9 @@
         "tenant_id": "ST_PETER_SCHOOL",
         "category_id": "DPR-01",
         "category_name": "Students (Under 18 Years — Sec 9 Minor) [Procs: PRO-01, PRO-03, PRO-04, PRO-05, PRO-09, PRO-10, PRO-11, PRO-13 | Purposes: PUR-01, PUR-02, PUR-03]",
-        "is_minor_category": true,
-        "special_safeguards_required": true,
-        "created_at": "2026-12-15T10:55:29.955Z",
+        "is_minor_category": 1,
+        "special_safeguards_required": 1,
+        "created_at": "2026-12-15T05:25:29.000Z",
         "entity_id": "ENT-01",
         "company_id": "CMP-01"
       },
@@ -884,9 +887,9 @@
         "tenant_id": "ST_PETER_SCHOOL",
         "category_id": "DPR-02",
         "category_name": "Parents & Legal Guardians [Procs: PRO-01, PRO-02, PRO-04, PRO-08 | Purposes: PUR-01, PUR-02, PUR-03]",
-        "is_minor_category": false,
-        "special_safeguards_required": false,
-        "created_at": "2026-12-15T10:55:29.987Z",
+        "is_minor_category": 0,
+        "special_safeguards_required": 0,
+        "created_at": "2026-12-15T05:25:29.000Z",
         "entity_id": "ENT-01",
         "company_id": "CMP-01"
       },
@@ -894,9 +897,9 @@
         "tenant_id": "ST_PETER_SCHOOL",
         "category_id": "DPR-03",
         "category_name": "Teachers & School Staff [Procs: PRO-03, PRO-09, PRO-10 | Purposes: PUR-01]",
-        "is_minor_category": false,
-        "special_safeguards_required": false,
-        "created_at": "2026-12-15T10:55:30.008Z",
+        "is_minor_category": 0,
+        "special_safeguards_required": 0,
+        "created_at": "2026-12-15T05:25:30.000Z",
         "entity_id": "ENT-01",
         "company_id": "CMP-01"
       }
@@ -985,12 +988,12 @@
       {
         "tenant_id": "ST_PETER_SCHOOL",
         "item_id": "CAT-02",
-        "process_id": "PRO-01, PRO-02, PRO-05",
-        "data_element_name": "Student Last Name [TEXT • Optional]",
+        "process_id": "PRO-01, PRO-02, PRO-09, PRO-11",
+        "data_element_name": "Student Last Name [TEXT . Optional] [TEXT • Required]",
         "classification_level": "HIGH",
         "storage_format": "ENCRYPTED_TEXT",
         "has_blind_index": 1,
-        "created_at": "2026-12-15T00:06:33.000Z"
+        "created_at": "2026-12-15T23:40:59.000Z"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -1035,12 +1038,12 @@
       {
         "tenant_id": "ST_PETER_SCHOOL",
         "item_id": "CAT-07",
-        "process_id": "PRO-01, PRO-02, PRO-03, PRO-04",
-        "data_element_name": "Parent Mobile Number [PHONE • Required]",
+        "process_id": "PRO-01,PRO-02,PRO-03,PRO-11",
+        "data_element_name": "Parent Mobile Number [PHONE . Required]",
         "classification_level": "HIGH",
         "storage_format": "ENCRYPTED_TEXT",
         "has_blind_index": 1,
-        "created_at": "2026-12-15T00:06:33.000Z"
+        "created_at": "2026-12-15T23:10:54.000Z"
       },
       {
         "tenant_id": "ST_PETER_SCHOOL",
@@ -1065,12 +1068,82 @@
       {
         "tenant_id": "ST_PETER_SCHOOL",
         "item_id": "CAT-10",
-        "process_id": "PRO-01, PRO-03, PRO-05",
-        "data_element_name": "Medical Allergies & Blood Group [TEXT • Required]",
+        "process_id": "PRO-01, PRO-03, PRO-05, PRO-11",
+        "data_element_name": "Medical Allergies & Blood Group [TEXT . Required]",
         "classification_level": "CRITICAL",
         "storage_format": "ENCRYPTED_TEXT",
         "has_blind_index": 1,
-        "created_at": "2026-12-15T00:06:33.000Z"
+        "created_at": "2026-12-15T23:07:50.000Z"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "item_id": "CAT-11",
+        "process_id": "PRO-02, PRO-06",
+        "data_element_name": "Fee Receipt & Payment Status [Type: TEXT | Req: Required | Procs: PRO-02, PRO-06]",
+        "classification_level": "HIGH",
+        "storage_format": "ENCRYPTED_TEXT",
+        "has_blind_index": 0,
+        "created_at": "2026-12-15T23:03:45.000Z"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "item_id": "CAT-12",
+        "process_id": "PRO-09,PRO-11,PRO-13,PRO-05",
+        "data_element_name": "Class, Division & Roll Number [Type: TEXT | Req: Required | Procs: PRO-09, PRO-11, PRO-13, PRO-05]",
+        "classification_level": "MEDIUM",
+        "storage_format": "ENCRYPTED_TEXT",
+        "has_blind_index": 0,
+        "created_at": "2026-12-15T23:16:17.000Z"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "item_id": "CAT-13",
+        "process_id": "PRO-03, PRO-10",
+        "data_element_name": "Daily Attendance & Sick Room Visit [Type: TEXT | Req: Required | Procs: PRO-03, PRO-10]",
+        "classification_level": "HIGH",
+        "storage_format": "ENCRYPTED_TEXT",
+        "has_blind_index": 0,
+        "created_at": "2026-12-15T23:03:45.000Z"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "item_id": "CAT-14",
+        "process_id": "PRO-04, PRO-07",
+        "data_element_name": "School Bus Route & Pickup Alert [Type: TEXT | Req: Optional | Procs: PRO-04, PRO-07]",
+        "classification_level": "MEDIUM",
+        "storage_format": "ENCRYPTED_TEXT",
+        "has_blind_index": 0,
+        "created_at": "2026-12-15T23:03:45.000Z"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "item_id": "CAT-15",
+        "process_id": "PRO-11, PRO-12",
+        "data_element_name": "Canteen Meal Plan & Visitor Coupon [Type: TEXT | Req: Optional | Procs: PRO-11, PRO-12]",
+        "classification_level": "MEDIUM",
+        "storage_format": "ENCRYPTED_TEXT",
+        "has_blind_index": 0,
+        "created_at": "2026-12-15T23:03:45.000Z"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "item_id": "CAT-16",
+        "process_id": "PRO-13, PRO-06",
+        "data_element_name": "Library Book Borrowing Record [Type: TEXT | Req: Optional | Procs: PRO-13, PRO-06]",
+        "classification_level": "MEDIUM",
+        "storage_format": "ENCRYPTED_TEXT",
+        "has_blind_index": 0,
+        "created_at": "2026-12-15T23:03:45.000Z"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "item_id": "CAT-17",
+        "process_id": "PRO-10,PRO-06",
+        "data_element_name": "Term Exam Marks & Report Card [Type: TEXT | Req: Required | Procs: PRO-10, PRO-06]",
+        "classification_level": "HIGH",
+        "storage_format": "ENCRYPTED_TEXT",
+        "has_blind_index": 0,
+        "created_at": "2026-12-15T23:16:17.000Z"
       }
     ],
     "dpdp_purposes": [
@@ -1080,9 +1153,9 @@
         "purpose_code": "SCHOOL_ADMISSION_EDUCATION",
         "purpose_description": "Student admission, attendance, exam report cards and parent communication [Procs: PRO-01, PRO-03, PRO-06, PRO-09, PRO-10 | PII: CAT-01, CAT-02, CAT-03, CAT-04, CAT-05, CAT-06, CAT-10]",
         "lawful_basis": "EXPLICIT_CONSENT",
-        "is_mandatory": true,
+        "is_mandatory": 1,
         "retention_period_months": 60,
-        "created_at": "2026-12-15T10:55:30.030Z",
+        "created_at": "2026-12-15T05:25:30.000Z",
         "entity_id": "ENT-01",
         "company_id": "CMP-01"
       },
@@ -1092,9 +1165,9 @@
         "purpose_code": "FEE_BILLING_ACCOUNTS",
         "purpose_description": "School fee collection, receipts and statutory education board records [Procs: PRO-02, PRO-08 | PII: CAT-01, CAT-02, CAT-07, CAT-08]",
         "lawful_basis": "EXPLICIT_CONSENT",
-        "is_mandatory": true,
+        "is_mandatory": 1,
         "retention_period_months": 84,
-        "created_at": "2026-12-15T10:55:30.057Z",
+        "created_at": "2026-12-15T05:25:30.000Z",
         "entity_id": "ENT-01",
         "company_id": "CMP-01"
       },
@@ -1104,9 +1177,57 @@
         "purpose_code": "BUS_GPS_AND_EVENT_PHOTOS",
         "purpose_description": "School bus live GPS alerts and annual day / sports event photographs [Procs: PRO-04, PRO-05, PRO-07 | PII: CAT-01, CAT-07, CAT-08, CAT-09]",
         "lawful_basis": "EXPLICIT_CONSENT",
-        "is_mandatory": false,
+        "is_mandatory": 0,
         "retention_period_months": 12,
-        "created_at": "2026-12-15T10:55:30.118Z",
+        "created_at": "2026-12-15T05:25:30.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "purpose_id": "PUR-04",
+        "purpose_code": "STUDENT_HEALTH_SAFETY",
+        "purpose_description": "Sick room first-aid, allergy alerts, and emergency medical care [Procs: PRO-03, PRO-11 | PII: CAT-02, CAT-07, CAT-10, CAT-13]",
+        "lawful_basis": "EXPLICIT_CONSENT",
+        "is_mandatory": 1,
+        "retention_period_months": 36,
+        "created_at": "2026-12-16T00:15:59.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "purpose_id": "PUR-05",
+        "purpose_code": "CANTEEN_AND_LIBRARY_SERVICES",
+        "purpose_description": "School canteen meal plans, allergy checks, and library book borrowing [Procs: PRO-11, PRO-12, PRO-13 | PII: CAT-02, CAT-10, CAT-12, CAT-15, CAT-16]",
+        "lawful_basis": "EXPLICIT_CONSENT",
+        "is_mandatory": 0,
+        "retention_period_months": 12,
+        "created_at": "2026-12-16T00:15:59.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "purpose_id": "PUR-06",
+        "purpose_code": "STATUTORY_EDUCATION_REPORTING",
+        "purpose_description": "Mandatory education board, RTE, and UDISE+ statutory reporting [Procs: PRO-01, PRO-06, PRO-10 | PII: CAT-02, CAT-03, CAT-04, CAT-05, CAT-06, CAT-17]",
+        "lawful_basis": "LEGAL_OBLIGATION",
+        "is_mandatory": 1,
+        "retention_period_months": 84,
+        "created_at": "2026-12-16T00:15:59.000Z",
+        "entity_id": "ENT-01",
+        "company_id": "CMP-01"
+      },
+      {
+        "tenant_id": "ST_PETER_SCHOOL",
+        "purpose_id": "PUR-07",
+        "purpose_code": "CAMPUS_GATE_SECURITY",
+        "purpose_description": "Main gate visitor verification, ID card checks, and campus safety logs [Procs: PRO-07, PRO-14 | PII: CAT-02, CAT-07, CAT-09]",
+        "lawful_basis": "LEGITIMATE_USE",
+        "is_mandatory": 1,
+        "retention_period_months": 12,
+        "created_at": "2026-12-16T00:15:59.000Z",
         "entity_id": "ENT-01",
         "company_id": "CMP-01"
       }
@@ -1159,13 +1280,61 @@
         "principal_id": "STU_101",
         "notice_id": "NOT-01",
         "notice_version": "v1.0",
-        "consent_status": "GIVEN",
+        "consent_status": "WITHDRAWN",
         "ip_address": "103.22.45.20",
         "user_agent": "St. Peter Parent Portal/1.0",
         "consent_signature_hash": "b4e6d82a09ef35b2c9d1f3a6b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7",
         "is_minor": 1,
         "guardian_principal_id": "PARENT_101",
         "given_at": "2026-11-25T23:30:17.000Z",
+        "withdrawn_at": "2026-12-16T00:18:43.000Z",
+        "withdrawal_reason": null
+      },
+      {
+        "consent_id": 4,
+        "tenant_id": "ST_PETER_SCHOOL",
+        "principal_id": "STU_3",
+        "notice_id": "NOT-01",
+        "notice_version": "v1.0",
+        "consent_status": "GIVEN",
+        "ip_address": "127.0.0.1",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+        "consent_signature_hash": "7e745dc04fade1b9a5f77edc5880b01fd4dcbe26cb58667c93d32679fba2ac41",
+        "is_minor": 0,
+        "guardian_principal_id": null,
+        "given_at": "2026-12-16T01:14:35.000Z",
+        "withdrawn_at": null,
+        "withdrawal_reason": null
+      },
+      {
+        "consent_id": 5,
+        "tenant_id": "ST_PETER_SCHOOL",
+        "principal_id": "STU_3",
+        "notice_id": "NOT-01",
+        "notice_version": "v1.0",
+        "consent_status": "WITHDRAWN",
+        "ip_address": "127.0.0.1",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+        "consent_signature_hash": "e8de4bce6b7d3aeab76c5ad0dd055f1e7401beff7089db4475cc86f26c9353a4",
+        "is_minor": 0,
+        "guardian_principal_id": null,
+        "given_at": "2026-12-16T01:21:41.000Z",
+        "withdrawn_at": "2026-12-16T01:21:41.000Z",
+        "withdrawal_reason": null
+      },
+      {
+        "consent_id": 7,
+        "tenant_id": "ST_PETER_SCHOOL",
+        "principal_id": "STU_4508",
+        "notice_id": "NOT-01",
+        "notice_version": "v1.0",
+        "consent_status": "GIVEN",
+        "ip_address": "127.0.0.1",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+        "consent_signature_hash": "1ffab59011412582863d234ca36d1ac6bd95df67d1f02595121d1383fdaf446a",
+        "is_minor": 1,
+        "guardian_principal_id": "GUARDIAN_PARENT",
+        "given_at": "2026-12-16T01:30:14.000Z",
         "withdrawn_at": null,
         "withdrawal_reason": null
       },
@@ -1207,22 +1376,169 @@
         "item_id": 4,
         "consent_id": 2,
         "purpose_id": "PUR-01",
-        "is_granted": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "is_granted": 0,
+        "created_at": "2026-12-16T00:18:43.000Z"
       },
       {
         "item_id": 5,
         "consent_id": 2,
         "purpose_id": "PUR-02",
-        "is_granted": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "is_granted": 0,
+        "created_at": "2026-12-16T00:18:43.000Z"
       },
       {
         "item_id": 6,
         "consent_id": 2,
         "purpose_id": "PUR-03",
+        "is_granted": 0,
+        "created_at": "2026-12-16T00:18:43.000Z"
+      },
+      {
+        "item_id": 9,
+        "consent_id": 4,
+        "purpose_id": "PUR-01",
         "is_granted": 1,
-        "created_at": "2026-11-25T23:30:17.000Z"
+        "created_at": "2026-12-16T01:14:35.000Z"
+      },
+      {
+        "item_id": 10,
+        "consent_id": 4,
+        "purpose_id": "PUR-02",
+        "is_granted": 1,
+        "created_at": "2026-12-16T01:14:35.000Z"
+      },
+      {
+        "item_id": 11,
+        "consent_id": 4,
+        "purpose_id": "PUR-03",
+        "is_granted": 0,
+        "created_at": "2026-12-16T01:14:35.000Z"
+      },
+      {
+        "item_id": 12,
+        "consent_id": 4,
+        "purpose_id": "PUR-04",
+        "is_granted": 1,
+        "created_at": "2026-12-16T01:14:35.000Z"
+      },
+      {
+        "item_id": 13,
+        "consent_id": 4,
+        "purpose_id": "PUR-05",
+        "is_granted": 0,
+        "created_at": "2026-12-16T01:14:35.000Z"
+      },
+      {
+        "item_id": 14,
+        "consent_id": 4,
+        "purpose_id": "PUR-06",
+        "is_granted": 1,
+        "created_at": "2026-12-16T01:14:35.000Z"
+      },
+      {
+        "item_id": 15,
+        "consent_id": 4,
+        "purpose_id": "PUR-07",
+        "is_granted": 1,
+        "created_at": "2026-12-16T01:14:35.000Z"
+      },
+      {
+        "item_id": 16,
+        "consent_id": 5,
+        "purpose_id": "PUR-01",
+        "is_granted": 0,
+        "created_at": "2026-12-16T01:21:41.000Z"
+      },
+      {
+        "item_id": 17,
+        "consent_id": 5,
+        "purpose_id": "PUR-02",
+        "is_granted": 0,
+        "created_at": "2026-12-16T01:21:41.000Z"
+      },
+      {
+        "item_id": 18,
+        "consent_id": 5,
+        "purpose_id": "PUR-03",
+        "is_granted": 0,
+        "created_at": "2026-12-16T01:21:41.000Z"
+      },
+      {
+        "item_id": 19,
+        "consent_id": 5,
+        "purpose_id": "PUR-04",
+        "is_granted": 0,
+        "created_at": "2026-12-16T01:21:41.000Z"
+      },
+      {
+        "item_id": 20,
+        "consent_id": 5,
+        "purpose_id": "PUR-05",
+        "is_granted": 0,
+        "created_at": "2026-12-16T01:21:41.000Z"
+      },
+      {
+        "item_id": 21,
+        "consent_id": 5,
+        "purpose_id": "PUR-06",
+        "is_granted": 0,
+        "created_at": "2026-12-16T01:21:41.000Z"
+      },
+      {
+        "item_id": 22,
+        "consent_id": 5,
+        "purpose_id": "PUR-07",
+        "is_granted": 0,
+        "created_at": "2026-12-16T01:21:41.000Z"
+      },
+      {
+        "item_id": 26,
+        "consent_id": 7,
+        "purpose_id": "PUR-01",
+        "is_granted": 1,
+        "created_at": "2026-12-16T01:30:14.000Z"
+      },
+      {
+        "item_id": 27,
+        "consent_id": 7,
+        "purpose_id": "PUR-02",
+        "is_granted": 1,
+        "created_at": "2026-12-16T01:30:14.000Z"
+      },
+      {
+        "item_id": 28,
+        "consent_id": 7,
+        "purpose_id": "PUR-03",
+        "is_granted": 0,
+        "created_at": "2026-12-16T01:30:14.000Z"
+      },
+      {
+        "item_id": 29,
+        "consent_id": 7,
+        "purpose_id": "PUR-04",
+        "is_granted": 1,
+        "created_at": "2026-12-16T01:30:14.000Z"
+      },
+      {
+        "item_id": 30,
+        "consent_id": 7,
+        "purpose_id": "PUR-05",
+        "is_granted": 0,
+        "created_at": "2026-12-16T01:30:14.000Z"
+      },
+      {
+        "item_id": 31,
+        "consent_id": 7,
+        "purpose_id": "PUR-06",
+        "is_granted": 1,
+        "created_at": "2026-12-16T01:30:14.000Z"
+      },
+      {
+        "item_id": 32,
+        "consent_id": 7,
+        "purpose_id": "PUR-07",
+        "is_granted": 1,
+        "created_at": "2026-12-16T01:30:14.000Z"
       },
       {
         "item_id": 45,
@@ -1280,6 +1596,19 @@
         "submitted_at": "2026-11-25T23:30:17.000Z",
         "resolved_at": null,
         "details": null
+      },
+      {
+        "request_id": "DSR-211DF330",
+        "tenant_id": "ST_PETER_SCHOOL",
+        "principal_id": "STU_2",
+        "request_type": "ACCESS",
+        "request_status": "SUBMITTED",
+        "rejection_reason": null,
+        "export_file_url": null,
+        "sla_deadline": "2027-01-15T01:10:55.000Z",
+        "submitted_at": "2026-12-16T01:10:55.000Z",
+        "resolved_at": null,
+        "details": {}
       }
     ],
     "dpdp_grievance_tickets": [
@@ -1288,8 +1617,8 @@
         "tenant_id": "ST_PETER_SCHOOL",
         "principal_id": "PARENT_101",
         "complaint_summary": "Parent requested removal of student photo from school event gallery.",
-        "ticket_status": "OPEN",
-        "dpo_response_text": null,
+        "ticket_status": "RESOLVED",
+        "dpo_response_text": "Resolved by DPO under Section 13 SLA.",
         "sla_deadline": "2026-12-24T23:30:17.000Z",
         "submitted_at": "2026-11-25T23:30:17.000Z",
         "resolved_at": null
@@ -1357,7 +1686,30 @@
         "company_id": "CMP-01"
       }
     ],
-    "dpdp_disposal_log": [],
+    "dpdp_disposal_log": [
+      {
+        "disposal_id": 1,
+        "tenant_id": "ST_PETER_SCHOOL",
+        "principal_id": "STU_2",
+        "purpose_id": null,
+        "disposal_type": "CRYPTOGRAPHIC_ERASURE_SHREDDING",
+        "records_shredded_count": 14,
+        "authorized_by": "Automated DPDP Engine",
+        "disposal_certificate_hash": null,
+        "disposed_at": "2026-12-16T01:11:23.000Z"
+      },
+      {
+        "disposal_id": 2,
+        "tenant_id": "ST_PETER_SCHOOL",
+        "principal_id": "STU_2",
+        "purpose_id": null,
+        "disposal_type": "CRYPTOGRAPHIC_ERASURE_SHREDDING",
+        "records_shredded_count": 14,
+        "authorized_by": "Automated DPDP Engine",
+        "disposal_certificate_hash": null,
+        "disposed_at": "2026-12-16T01:11:31.000Z"
+      }
+    ],
     "dpdp_breach_incidents": [],
     "dpdp_access_matrix": [
       {
@@ -1445,11 +1797,11 @@
         "tenant_id": "ST_PETER_SCHOOL",
         "processor_id": "PROC-01",
         "processor_name": "ASCII Group Pvt. Ltd.",
-        "service_provided": "Develops & manages SchoolAid Portal for St. Peter School",
+        "service_provided": "Develops & manages SchoolAid Portal for St. Peter School [Apps: APP-01, APP-02]",
         "dpa_signed": 1,
         "data_shared_categories": "Student & Parent Portal Data",
         "country_hosted": "India",
-        "created_at": "2026-12-15T04:22:20.000Z",
+        "created_at": "2026-12-15T23:30:39.000Z",
         "entity_id": "ENT-01",
         "company_id": "CMP-01"
       },
@@ -1457,11 +1809,11 @@
         "tenant_id": "ST_PETER_SCHOOL",
         "processor_id": "PROC-02",
         "processor_name": "MilesWeb India",
-        "service_provided": "Cloud web hosting & MySQL database hosting in India",
+        "service_provided": "Cloud web hosting & MySQL database hosting in India [Apps: APP-01, APP-02]",
         "dpa_signed": 1,
         "data_shared_categories": "SchoolAid Cloud DB & Backups",
-        "country_hosted": "India (Mumbai)",
-        "created_at": "2026-12-15T04:22:20.000Z",
+        "country_hosted": "India",
+        "created_at": "2026-12-15T23:30:39.000Z",
         "entity_id": "ENT-01",
         "company_id": "CMP-01"
       },
@@ -1469,11 +1821,11 @@
         "tenant_id": "ST_PETER_SCHOOL",
         "processor_id": "PROC-03",
         "processor_name": "Razorpay",
-        "service_provided": "Online admission & school fee payment gateway",
+        "service_provided": "Online admission & school fee payment gateway [Apps: APP-03]",
         "dpa_signed": 1,
         "data_shared_categories": "Parent Name, Email, Mobile, Fee Amount",
         "country_hosted": "India",
-        "created_at": "2026-12-15T04:22:20.000Z",
+        "created_at": "2026-12-15T23:30:39.000Z",
         "entity_id": "ENT-01",
         "company_id": "CMP-01"
       },
@@ -1481,11 +1833,11 @@
         "tenant_id": "ST_PETER_SCHOOL",
         "processor_id": "PROC-04",
         "processor_name": "CCAvenue",
-        "service_provided": "Alternate online school fee payment gateway",
+        "service_provided": "Alternate online school fee payment gateway [Apps: APP-03]",
         "dpa_signed": 1,
         "data_shared_categories": "Parent Name, Email, Mobile, Fee Amount",
         "country_hosted": "India",
-        "created_at": "2026-12-15T04:22:20.000Z",
+        "created_at": "2026-12-15T23:30:39.000Z",
         "entity_id": "ENT-01",
         "company_id": "CMP-01"
       }
@@ -2854,7 +3206,7 @@
         "module": "Auth Session",
         "record_id": "superAdmin",
         "details": "Gopal Gawas (Super Admin) (SUPER_ADMIN) signed in",
-        "created_at": "2026-12-15T10:55:29.890Z"
+        "created_at": "2026-12-15T05:25:29.000Z"
       },
       {
         "log_id": "LOG-1797332129929-Z99A",
@@ -2866,7 +3218,7 @@
         "module": "RoPA: collection-point",
         "record_id": "ENT-01",
         "details": "CREATE collection-point — School Office Paper Admission Form",
-        "created_at": "2026-12-15T10:55:29.929Z"
+        "created_at": "2026-12-15T05:25:29.000Z"
       },
       {
         "log_id": "LOG-1797332129951-C4U4",
@@ -2878,7 +3230,7 @@
         "module": "RoPA: collection-point",
         "record_id": "ENT-01",
         "details": "CREATE collection-point — Online Parent Admission & Fee Portal (SchoolAid)",
-        "created_at": "2026-12-15T10:55:29.951Z"
+        "created_at": "2026-12-15T05:25:29.000Z"
       },
       {
         "log_id": "LOG-1797332129981-FHZE",
@@ -2890,7 +3242,7 @@
         "module": "RoPA: principal-category",
         "record_id": "ENT-01",
         "details": "CREATE principal-category — Students (Under 18 Years — Sec 9 Minor) [Procs: PRO-01, PRO-03, PRO-04, PRO-05, PRO-09, PRO-10, PRO-11, PRO-13 | Purposes: PUR-01, PUR-02, PUR-03]",
-        "created_at": "2026-12-15T10:55:29.981Z"
+        "created_at": "2026-12-15T05:25:29.000Z"
       },
       {
         "log_id": "LOG-1797332130005-RP51",
@@ -2902,7 +3254,7 @@
         "module": "RoPA: principal-category",
         "record_id": "ENT-01",
         "details": "CREATE principal-category — Parents & Legal Guardians [Procs: PRO-01, PRO-02, PRO-04, PRO-08 | Purposes: PUR-01, PUR-02, PUR-03]",
-        "created_at": "2026-12-15T10:55:30.005Z"
+        "created_at": "2026-12-15T05:25:30.000Z"
       },
       {
         "log_id": "LOG-1797332130027-X0NZ",
@@ -2914,7 +3266,7 @@
         "module": "RoPA: principal-category",
         "record_id": "ENT-01",
         "details": "CREATE principal-category — Teachers & School Staff [Procs: PRO-03, PRO-09, PRO-10 | Purposes: PUR-01]",
-        "created_at": "2026-12-15T10:55:30.027Z"
+        "created_at": "2026-12-15T05:25:30.000Z"
       },
       {
         "log_id": "LOG-1797332130055-Y8QG",
@@ -2926,7 +3278,7 @@
         "module": "RoPA: purpose",
         "record_id": "ENT-01",
         "details": "CREATE purpose — SCHOOL_ADMISSION_EDUCATION",
-        "created_at": "2026-12-15T10:55:30.055Z"
+        "created_at": "2026-12-15T05:25:30.000Z"
       },
       {
         "log_id": "LOG-1797332130116-EZL4",
@@ -2938,7 +3290,7 @@
         "module": "RoPA: purpose",
         "record_id": "ENT-01",
         "details": "CREATE purpose — FEE_BILLING_ACCOUNTS",
-        "created_at": "2026-12-15T10:55:30.116Z"
+        "created_at": "2026-12-15T05:25:30.000Z"
       },
       {
         "log_id": "LOG-1797332130131-416I",
@@ -2950,7 +3302,475 @@
         "module": "RoPA: purpose",
         "record_id": "ENT-01",
         "details": "CREATE purpose — BUS_GPS_AND_EVENT_PHOTOS",
-        "created_at": "2026-12-15T10:55:30.131Z"
+        "created_at": "2026-12-15T05:25:30.000Z"
+      },
+      {
+        "log_id": "LOG-1797395625680-V7QE",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Fee Receipt & Payment Status [Type: TEXT | Req: Required | Procs: PRO-02, PRO-06]",
+        "created_at": "2026-12-15T23:03:45.000Z"
+      },
+      {
+        "log_id": "LOG-1797395625749-8WII",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Class Roll Number & Exam Marks [Type: TEXT | Req: Required | Procs: PRO-09, PRO-10, PRO-05]",
+        "created_at": "2026-12-15T23:03:45.000Z"
+      },
+      {
+        "log_id": "LOG-1797395625778-IJNJ",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Daily Attendance & Sick Room Visit [Type: TEXT | Req: Required | Procs: PRO-03, PRO-10]",
+        "created_at": "2026-12-15T23:03:45.000Z"
+      },
+      {
+        "log_id": "LOG-1797395625840-GZK3",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — School Bus Route & Pickup Alert [Type: TEXT | Req: Optional | Procs: PRO-04, PRO-07]",
+        "created_at": "2026-12-15T23:03:45.000Z"
+      },
+      {
+        "log_id": "LOG-1797395625861-7NZI",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Canteen Meal Plan & Visitor Coupon [Type: TEXT | Req: Optional | Procs: PRO-11, PRO-12]",
+        "created_at": "2026-12-15T23:03:45.000Z"
+      },
+      {
+        "log_id": "LOG-1797395625888-ITSZ",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Library Book Borrowing Record [Type: TEXT | Req: Optional | Procs: PRO-13, PRO-06]",
+        "created_at": "2026-12-15T23:03:45.000Z"
+      },
+      {
+        "log_id": "LOG-1797395870550-E202",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Student Last Name [TEXT . Optional]",
+        "created_at": "2026-12-15T23:07:50.000Z"
+      },
+      {
+        "log_id": "LOG-1797395870588-IQ24",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Parent Mobile Number [PHONE . Required]",
+        "created_at": "2026-12-15T23:07:50.000Z"
+      },
+      {
+        "log_id": "LOG-1797395870608-3DGK",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Medical Allergies & Blood Group [TEXT . Required]",
+        "created_at": "2026-12-15T23:07:50.000Z"
+      },
+      {
+        "log_id": "LOG-1797395870616-C5P6",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Class Roll Number & Exam Marks [Type: TEXT | Req: Required | Procs: PRO-09, PRO-10, PRO-05, PRO-11, PRO-13]",
+        "created_at": "2026-12-15T23:07:50.000Z"
+      },
+      {
+        "log_id": "LOG-1797396054408-SG82",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Student Last Name [TEXT . Optional]",
+        "created_at": "2026-12-15T23:10:54.000Z"
+      },
+      {
+        "log_id": "LOG-1797396054451-AOOW",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Parent Mobile Number [PHONE . Required]",
+        "created_at": "2026-12-15T23:10:54.000Z"
+      },
+      {
+        "log_id": "LOG-1797396054468-CMZ0",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Class Roll Number & Exam Marks [TEXT . Required]",
+        "created_at": "2026-12-15T23:10:54.000Z"
+      },
+      {
+        "log_id": "LOG-1797396377182-CICE",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Class, Division & Roll Number [Type: TEXT | Req: Required | Procs: PRO-09, PRO-11, PRO-13, PRO-05]",
+        "created_at": "2026-12-15T23:16:17.000Z"
+      },
+      {
+        "log_id": "LOG-1797396377222-6544",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "ENT-01",
+        "details": "CREATE catalog — Term Exam Marks & Report Card [Type: TEXT | Req: Required | Procs: PRO-10, PRO-06]",
+        "created_at": "2026-12-15T23:16:17.000Z"
+      },
+      {
+        "log_id": "LOG-1797397239595-1OWZ",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: application",
+        "record_id": "ENT-01",
+        "details": "CREATE application — SchoolAid Portal (St. Peter School)",
+        "created_at": "2026-12-15T23:30:39.000Z"
+      },
+      {
+        "log_id": "LOG-1797397239635-40Z5",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: application",
+        "record_id": "ENT-01",
+        "details": "CREATE application — SchoolAid Parent Mobile App",
+        "created_at": "2026-12-15T23:30:39.000Z"
+      },
+      {
+        "log_id": "LOG-1797397239652-8JOP",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: application",
+        "record_id": "ENT-01",
+        "details": "CREATE application — Online Fee Payment Checkout (Razorpay / CCAvenue)",
+        "created_at": "2026-12-15T23:30:39.000Z"
+      },
+      {
+        "log_id": "LOG-1797397239668-BYB1",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: processor",
+        "record_id": "ENT-01",
+        "details": "CREATE processor — ASCII Group Pvt. Ltd.",
+        "created_at": "2026-12-15T23:30:39.000Z"
+      },
+      {
+        "log_id": "LOG-1797397239687-NTLQ",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: processor",
+        "record_id": "ENT-01",
+        "details": "CREATE processor — MilesWeb India",
+        "created_at": "2026-12-15T23:30:39.000Z"
+      },
+      {
+        "log_id": "LOG-1797397239708-T5C4",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: processor",
+        "record_id": "ENT-01",
+        "details": "CREATE processor — Razorpay",
+        "created_at": "2026-12-15T23:30:39.000Z"
+      },
+      {
+        "log_id": "LOG-1797397239723-W1WP",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: processor",
+        "record_id": "ENT-01",
+        "details": "CREATE processor — CCAvenue",
+        "created_at": "2026-12-15T23:30:39.000Z"
+      },
+      {
+        "log_id": "LOG-1797397859777-M4ZB",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "CREATE",
+        "module": "RoPA: catalog",
+        "record_id": "PRO-01, PRO-02, PRO-09, PRO-11",
+        "details": "CREATE catalog — Student Last Name [TEXT . Optional] [TEXT • Required]",
+        "created_at": "2026-12-15T23:40:59.000Z"
+      },
+      {
+        "log_id": "LOG-1797399959075-M280",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: purpose",
+        "record_id": "ENT-01",
+        "details": "CREATE purpose — STUDENT_HEALTH_SAFETY",
+        "created_at": "2026-12-16T00:15:59.000Z"
+      },
+      {
+        "log_id": "LOG-1797399959117-S4WA",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: purpose",
+        "record_id": "ENT-01",
+        "details": "CREATE purpose — CANTEEN_AND_LIBRARY_SERVICES",
+        "created_at": "2026-12-16T00:15:59.000Z"
+      },
+      {
+        "log_id": "LOG-1797399959153-FL57",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: purpose",
+        "record_id": "ENT-01",
+        "details": "CREATE purpose — STATUTORY_EDUCATION_REPORTING",
+        "created_at": "2026-12-16T00:15:59.000Z"
+      },
+      {
+        "log_id": "LOG-1797399959178-PON1",
+        "user_id": "SYSTEM",
+        "user_name": "System",
+        "user_role": "SYSTEM",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: purpose",
+        "record_id": "ENT-01",
+        "details": "CREATE purpose — CAMPUS_GATE_SECURITY",
+        "created_at": "2026-12-16T00:15:59.000Z"
+      },
+      {
+        "log_id": "LOG-1797400123290-WDDD",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "CREATE",
+        "module": "Consent Management: withdraw",
+        "record_id": "STU_101",
+        "details": "CREATE withdraw — STU_101",
+        "created_at": "2026-12-16T00:18:43.000Z"
+      },
+      {
+        "log_id": "LOG-1797403192674-EH2U",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "UPDATE",
+        "module": "DSR & Grievances: tickets",
+        "record_id": "GRV-201",
+        "details": "UPDATE tickets — GRV-201",
+        "created_at": "2026-12-16T01:09:52.000Z"
+      },
+      {
+        "log_id": "LOG-1797403255951-OASJ",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "CREATE",
+        "module": "DSR & Grievances: request",
+        "record_id": "STU_2",
+        "details": "CREATE request — ACCESS",
+        "created_at": "2026-12-16T01:10:55.000Z"
+      },
+      {
+        "log_id": "LOG-1797403283699-N64J",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "CREATE",
+        "module": "DSR & Grievances: erasure",
+        "record_id": "STU_2",
+        "details": "CREATE erasure — STU_2",
+        "created_at": "2026-12-16T01:11:23.000Z"
+      },
+      {
+        "log_id": "LOG-1797403291929-EQQ9",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "CREATE",
+        "module": "DSR & Grievances: erasure",
+        "record_id": "STU_2",
+        "details": "CREATE erasure — STU_2",
+        "created_at": "2026-12-16T01:11:31.000Z"
+      },
+      {
+        "log_id": "LOG-1797403475721-ZBGW",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "CREATE",
+        "module": "Consent Management: record",
+        "record_id": "STU_3",
+        "details": "CREATE record — STU_3",
+        "created_at": "2026-12-16T01:14:35.000Z"
+      },
+      {
+        "log_id": "LOG-1797403901796-HFSD",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "CREATE",
+        "module": "Consent Management: withdraw",
+        "record_id": "STU_3",
+        "details": "CREATE withdraw — STU_3",
+        "created_at": "2026-12-16T01:21:41.000Z"
+      },
+      {
+        "log_id": "LOG-1797403984573-08MZ",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "CREATE",
+        "module": "Consent Management: withdraw",
+        "record_id": "USER_9605",
+        "details": "CREATE withdraw — USER_9605",
+        "created_at": "2026-12-16T01:23:04.000Z"
+      },
+      {
+        "log_id": "LOG-1797404414654-B7SJ",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "CREATE",
+        "module": "Consent Management: record",
+        "record_id": "STU_4508",
+        "details": "CREATE record — STU_4508",
+        "created_at": "2026-12-16T01:30:14.000Z"
+      },
+      {
+        "log_id": "LOG-1797404987227-IYCS",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "LOGIN",
+        "module": "Auth Session",
+        "record_id": "superAdmin",
+        "details": "Gopal Gawas (Super Admin) (SUPER_ADMIN) signed in",
+        "created_at": "2026-12-16T01:39:47.000Z"
+      },
+      {
+        "log_id": "LOG-1797405332708-Z3TA",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": "ENT-01",
+        "action_type": "CREATE",
+        "module": "RoPA: collection-point",
+        "record_id": "ENT-01",
+        "details": "CREATE collection-point — test",
+        "created_at": "2026-12-16T01:45:32.000Z"
+      },
+      {
+        "log_id": "LOG-1797405336770-2DVA",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "entity_id": null,
+        "action_type": "DELETE",
+        "module": "RoPA: collection-point",
+        "record_id": "COL-03",
+        "details": "DELETE collection-point — COL-03",
+        "created_at": "2026-12-16T07:15:36.770Z"
       }
     ],
     "dpdp_sessions": [
@@ -2997,6 +3817,17 @@
         "revoked_at": "2026-12-14T03:28:12.000Z",
         "revoked_by": "superAdmin",
         "created_at": "2026-12-14T03:28:12.000Z"
+      },
+      {
+        "session_id": "SES-27F01CB512",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "assigned_entities": "[\"*\"]",
+        "is_active": 1,
+        "revoked_at": null,
+        "revoked_by": null,
+        "created_at": "2026-12-15T05:25:29.000Z"
       },
       {
         "session_id": "SES-3AD43F0F1B",
@@ -3098,6 +3929,17 @@
         "created_at": "2026-12-15T05:25:11.000Z"
       },
       {
+        "session_id": "SES-C3FA078A6F",
+        "user_id": "superAdmin",
+        "user_name": "Gopal Gawas (Super Admin)",
+        "user_role": "SUPER_ADMIN",
+        "assigned_entities": "[\"*\"]",
+        "is_active": 1,
+        "revoked_at": null,
+        "revoked_by": null,
+        "created_at": "2026-12-16T01:39:47.000Z"
+      },
+      {
         "session_id": "SES-D4A4A31A29",
         "user_id": "superAdmin",
         "user_name": "Gopal Gawas (Super Admin)",
@@ -3118,15 +3960,6 @@
         "revoked_at": null,
         "revoked_by": null,
         "created_at": "2026-12-14T03:18:51.000Z"
-      },
-      {
-        "session_id": "SES-27F01CB512",
-        "user_id": "superAdmin",
-        "user_name": "Gopal Gawas (Super Admin)",
-        "user_role": "SUPER_ADMIN",
-        "assigned_entities": "[\"*\"]",
-        "is_active": 1,
-        "created_at": "2026-12-15T10:55:29.873Z"
       }
     ],
     "dpdp_data_lineage": [
@@ -3179,8 +4012,8 @@
     ]
   },
   "autoInc": {
-    "dpdp_consent_records": 4,
-    "dpdp_consent_items": 9,
-    "dpdp_disposal_log": 1
+    "dpdp_consent_records": 8,
+    "dpdp_consent_items": 33,
+    "dpdp_disposal_log": 3
   }
 }

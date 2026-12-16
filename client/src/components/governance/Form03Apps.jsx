@@ -3,6 +3,7 @@ import { API_BASE } from "../../config";
 import { nextId } from "../../utils/id";
 import { getMasterOptions } from "../../utils/masterStore";
 import { useToast } from "../ui/Toast";
+import { useConfirm } from "../ui/ConfirmDialog";
 import Drawer from "../ui/Drawer";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -12,19 +13,24 @@ import EmptyState from "../ui/EmptyState";
 import { Plus, Search, Pencil, Trash2, AppWindow } from "lucide-react";
 
 function parseAppHosting(hostingRaw = "", vendorRaw = "") {
-  const m = String(hostingRaw).match(/^(.*?)\s*\[ManagedBy:\s*([^\]]+)\]\s*$/);
-  const hosting = m ? m[1].trim() : hostingRaw;
+  const procM = String(hostingRaw).match(/\[Procs:\s*([^\]]+)\]/);
+  const procIds = procM ? procM[1].split(",").map((s) => s.trim()).filter((s) => s && s !== "None") : [];
+  const withoutProcs = String(hostingRaw).replace(/\s*\[Procs:\s*[^\]]+\]/g, "");
+  const m = withoutProcs.match(/^(.*?)\s*\[ManagedBy:\s*([^\]]+)\]\s*$/);
+  const hosting = m ? m[1].trim() : withoutProcs.trim();
   const rawVendors = (m ? m[2] : vendorRaw || "").trim();
   const vendors = rawVendors
     ? rawVendors.split(",").map((s) => s.trim()).filter(Boolean)
     : [];
-  return { hosting, vendors };
+  return { hosting, vendors, procIds };
 }
 
 export default function Form03Detail({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [apps, setApps] = useState([]);
   const [vendors, setVendors] = useState([]);
+  const [processes, setProcesses] = useState([]);
   const [search, setSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -33,19 +39,23 @@ export default function Form03Detail({ tenantId, scopeEntity = "ALL", scopeCompa
     type: "Web Application",
     hosting: "MilesWeb India Cloud",
     residency: "India",
-    selectedVendors: ["In-House / Internal"]
+    selectedVendors: ["In-House / Internal"],
+    procIds: []
   });
 
   const load = async () => {
     try {
-      const [resApp, resProc] = await Promise.all([
+      const [resApp, resProc, resPro] = await Promise.all([
         fetch(`${API_BASE}/dpdp/ropa/application?tenant_id=${tenantId}`),
-        fetch(`${API_BASE}/dpdp/ropa/processor?tenant_id=${tenantId}`)
+        fetch(`${API_BASE}/dpdp/ropa/processor?tenant_id=${tenantId}`),
+        fetch(`${API_BASE}/dpdp/ropa/process?tenant_id=${tenantId}`)
       ]);
       const jApp = await resApp.json();
       const jProc = await resProc.json();
+      const jPro = await resPro.json();
       if (jApp.success) setApps(jApp.items || []);
       if (jProc.success) setVendors(jProc.items || []);
+      if (jPro.success) setProcesses(jPro.items || []);
     } catch (_) {}
   };
   useEffect(() => { load(); }, [tenantId]);
@@ -57,7 +67,8 @@ export default function Form03Detail({ tenantId, scopeEntity = "ALL", scopeCompa
       type: getMasterOptions("systemTypes")[0]?.value || "Web Application",
       hosting: "MilesWeb India Cloud",
       residency: "India",
-      selectedVendors: ["In-House / Internal"]
+      selectedVendors: ["In-House / Internal"],
+      procIds: []
     });
     setDrawerOpen(true);
   };
@@ -70,9 +81,17 @@ export default function Form03Detail({ tenantId, scopeEntity = "ALL", scopeCompa
       type: a.app_type || "Web Application",
       hosting: parsed.hosting || "",
       residency: a.data_residency_country || "India",
-      selectedVendors: parsed.vendors.length > 0 ? parsed.vendors : ["In-House / Internal"]
+      selectedVendors: parsed.vendors.length > 0 ? parsed.vendors : ["In-House / Internal"],
+      procIds: parsed.procIds
     });
     setDrawerOpen(true);
+  };
+
+  const toggleProc = (pid) => {
+    setNewApp((prev) => {
+      const cur = prev.procIds || [];
+      return { ...prev, procIds: cur.includes(pid) ? cur.filter((x) => x !== pid) : [...cur, pid] };
+    });
   };
 
   const toggleVendor = (label) => {
@@ -88,11 +107,15 @@ export default function Form03Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   const handleAdd = async (e) => {
     e.preventDefault();
     const aid = editingId || nextId(apps, "app_id", "APP-");
-    const vendorStr =
-      newApp.selectedVendors.length > 0
-        ? newApp.selectedVendors.join(", ")
-        : "In-House / Internal";
-    const hostingWithMeta = `${newApp.hosting.trim()} [ManagedBy: ${vendorStr}]`;
+    const ok = await confirmAction({
+      title: editingId ? `Update Application ${aid}?` : `Register Application ${aid}?`,
+      message: `Save "${newApp.name}" (${newApp.type}) to Applications & Systems?`,
+      confirmLabel: editingId ? "Save Changes" : "Register System",
+      variant: "primary"
+    });
+    if (!ok) return;
+    const procsTag = newApp.procIds?.length ? ` [Procs: ${newApp.procIds.join(", ")}]` : "";
+    const hostingWithMeta = `${newApp.hosting.trim()}${procsTag}`;
 
     await fetch(`${API_BASE}/dpdp/ropa/application`, {
       method: "POST",
@@ -105,8 +128,7 @@ export default function Form03Detail({ tenantId, scopeEntity = "ALL", scopeCompa
         app_name: newApp.name,
         app_type: newApp.type,
         hosting_environment: hostingWithMeta,
-        data_residency_country: newApp.residency,
-        vendor_legal_name: vendorStr
+        data_residency_country: newApp.residency
       })
     });
     addToast(`Application ${aid} saved`, "success");
@@ -116,7 +138,13 @@ export default function Form03Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   };
 
   const handleDelete = async (aid) => {
-    if (!confirm(`Delete Application ${aid}?`)) return;
+    const ok = await confirmAction({
+      title: `Delete Application ${aid}?`,
+      message: "This will remove the application from your RoPA register.",
+      confirmLabel: "Delete",
+      variant: "danger"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/application/${aid}?tenant_id=${tenantId}`, { method: "DELETE" });
     addToast(`Application ${aid} deleted`, "info");
     load();
@@ -147,7 +175,7 @@ export default function Form03Detail({ tenantId, scopeEntity = "ALL", scopeCompa
         <div>
           <h3 className="text-[15px] font-semibold text-ink-primary">Applications &amp; Systems</h3>
           <p className="text-[12.5px] text-ink-muted">
-            Document software apps, portals, and APIs, and link one or more managing Vendors / Teams.
+            Document software apps, portals, and APIs, and link the Processes that use them. Linked Vendors sync automatically from Step 3.
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -192,11 +220,21 @@ export default function Form03Detail({ tenantId, scopeEntity = "ALL", scopeCompa
             <tbody className="divide-y divide-hairline">
               {filtered.map((a) => {
                 const parsed = parseAppHosting(a.hosting_environment, a.vendor_legal_name);
-                const list = parsed.vendors.length > 0 ? parsed.vendors : ["In-House / Internal"];
+                const syncedVendors = vendors
+                  .filter((v) => String(v.service_provided || "").includes(a.app_id))
+                  .map((v) => `${v.processor_id} — ${v.processor_name}`);
+                const list = syncedVendors.length > 0 ? syncedVendors : (parsed.vendors.length > 0 ? parsed.vendors : ["In-House / Internal"]);
                 return (
                   <tr key={a.app_id} className="hover:bg-hover/70 transition-colors">
                     <td className="py-3 px-4 font-mono text-[12px] font-medium text-brand">{a.app_id}</td>
-                    <td className="py-3 px-4 font-medium text-ink-primary">{a.app_name}</td>
+                    <td className="py-3 px-4 font-medium text-ink-primary space-y-1">
+                      <div>{a.app_name}</div>
+                      {parsed.procIds.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {parsed.procIds.map((pid) => <Badge key={pid} variant="neutral">{pid}</Badge>)}
+                        </div>
+                      )}
+                    </td>
                     <td className="py-3 px-4">
                       <div className="flex flex-wrap gap-1">
                         {list.map((v, i) => (
@@ -267,25 +305,16 @@ export default function Form03Detail({ tenantId, scopeEntity = "ALL", scopeCompa
 
           <div className="space-y-1.5">
             <label className="block text-xs font-medium text-ink-secondary">
-              Managed / Handled By (Select one or multiple Vendors / Teams)
+              Used By Processes (Form 01)
             </label>
-            <div className="max-h-36 overflow-y-auto space-y-1 p-2 rounded-sm bg-canvas border border-hairline">
-              {vendorChoices.map((label) => {
-                const checked = newApp.selectedVendors.includes(label);
+            <div className="max-h-32 overflow-y-auto space-y-1 p-2 rounded-sm bg-canvas border border-hairline">
+              {processes.map((pr) => {
+                const checked = (newApp.procIds || []).includes(pr.process_id);
                 return (
-                  <label
-                    key={label}
-                    className={`flex items-center gap-2 px-2 py-1.5 rounded-sm text-xs cursor-pointer ${
-                      checked ? "bg-brand/10 text-ink-primary font-medium" : "text-ink-secondary hover:bg-hover"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleVendor(label)}
-                      className="accent-brand"
-                    />
-                    <span className="truncate">{label}</span>
+                  <label key={pr.process_id} className="flex items-center gap-2 px-2 py-1 rounded-sm text-xs cursor-pointer hover:bg-hover">
+                    <input type="checkbox" checked={checked} onChange={() => toggleProc(pr.process_id)} className="accent-brand" />
+                    <span className="font-mono text-brand">{pr.process_id}</span>
+                    <span className="truncate text-ink-primary">{pr.process_name}</span>
                   </label>
                 );
               })}

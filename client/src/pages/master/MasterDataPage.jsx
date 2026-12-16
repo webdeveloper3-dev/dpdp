@@ -6,6 +6,7 @@ import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
 import Badge from "../../components/ui/Badge";
 import { useToast } from "../../components/ui/Toast";
+import { useConfirm } from "../../components/ui/ConfirmDialog";
 import {
   MASTER_CATEGORIES,
   loadAllMasters,
@@ -15,6 +16,7 @@ import {
 
 export default function MasterDataPage({ currentUser }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const isSuper = currentUser?.role === "SUPER_ADMIN";
   const defaultScope = isSuper
     ? "GLOBAL"
@@ -106,8 +108,14 @@ export default function MasterDataPage({ currentUser }) {
     addToast(`Updated "${nextVal}" in ${activeCategory.label} (${scopeKey})`, "success");
   };
 
-  const handleReset = () => {
-    if (!confirm("Reset this scope's Master dropdown options back to defaults?")) return;
+  const handleReset = async () => {
+    const ok = await confirmAction({
+      title: "Reset Dropdown Masters?",
+      message: "Reset this scope's Master dropdown options back to defaults?",
+      confirmLabel: "Reset Defaults",
+      variant: "warning"
+    });
+    if (!ok) return;
     setMasters(resetAllMasters(scopeKey));
     logMasterChange("UPDATE", scopeKey, `Reset all Dropdown Masters to defaults (${scopeKey})`);
     addToast("Master options reset to defaults", "info");

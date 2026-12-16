@@ -57,11 +57,16 @@ class ConsentController {
         return res.status(400).json({ success: false, message: "Missing principalId" });
       }
 
+      const ipAddress = req.ip || req.headers["x-forwarded-for"] || "127.0.0.1";
+      const userAgent = req.headers["user-agent"] || "Client Application";
+
       const result = await consentService.withdrawConsent({
         tenantId: resolvedTenantId,
         principalId,
         purposeId,
-        reason
+        reason,
+        ipAddress,
+        userAgent
       });
       if (!result.found) {
         return res.status(404).json({
@@ -124,6 +129,16 @@ class ConsentController {
       const { principalId } = req.params;
       const tenantId = req.query.tenant_id || "ASCII_GROUP";
       const records = await consentService.getConsentHistory(principalId, tenantId);
+      return res.json({ success: true, count: records.length, records });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async list(req, res, next) {
+    try {
+      const tenantId = req.query.tenant_id || "ASCII_GROUP";
+      const records = await consentService.listConsents(tenantId);
       return res.json({ success: true, count: records.length, records });
     } catch (err) {
       next(err);

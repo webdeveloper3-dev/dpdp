@@ -3,6 +3,7 @@ import { API_BASE } from "../../config";
 import { nextId } from "../../utils/id";
 import { getMasterOptions } from "../../utils/masterStore";
 import { useToast } from "../ui/Toast";
+import { useConfirm } from "../ui/ConfirmDialog";
 import Drawer from "../ui/Drawer";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -22,6 +23,7 @@ function parsePurposeLinks(raw = "") {
 
 export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [form7Section, setForm7Section] = useState("partA"); // partA, partB, partC, hierarchy
   const [purposes, setPurposes] = useState([]);
   const [processes, setProcesses] = useState([]);
@@ -192,14 +194,26 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
     setEditingActId(null);
   };
 
-  const handleDeleteAct = (id) => {
-    if (!confirm(`Delete Activity ${id}?`)) return;
+  const handleDeleteAct = async (id) => {
+    const ok = await confirmAction({
+      title: `Delete Activity ${id}?`,
+      message: "Remove this processing activity from the checklist?",
+      confirmLabel: "Delete",
+      variant: "danger"
+    });
+    if (!ok) return;
     saveActivities(activities.filter((x) => x.id !== id));
     addToast(`Activity ${id} deleted`, "info");
   };
 
-  const handleResetActivities = () => {
-    if (!confirm("Load default DPDP processing activities checklist?")) return;
+  const handleResetActivities = async () => {
+    const ok = await confirmAction({
+      title: "Load Default Activities?",
+      message: "Restore the default DPDP processing activities checklist?",
+      confirmLabel: "Load Defaults",
+      variant: "warning"
+    });
+    if (!ok) return;
     const defaults = tenantId !== "ASCII_GROUP" ? ST_PETER_ACTIVITIES : DEFAULT_ACTIVITIES;
     saveActivities(defaults);
     addToast("Default activities loaded", "success");
@@ -236,14 +250,26 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
     setEditingQId(null);
   };
 
-  const handleDeleteQ = (id) => {
-    if (!confirm(`Delete Question ${id}?`)) return;
+  const handleDeleteQ = async (id) => {
+    const ok = await confirmAction({
+      title: `Delete Question ${id}?`,
+      message: "Remove this compliance question?",
+      confirmLabel: "Delete",
+      variant: "danger"
+    });
+    if (!ok) return;
     saveQuestions(questions.filter((x) => x.id !== id));
     addToast(`Question ${id} deleted`, "info");
   };
 
-  const handleResetQuestions = () => {
-    if (!confirm("Load default DPDP compliance questions?")) return;
+  const handleResetQuestions = async () => {
+    const ok = await confirmAction({
+      title: "Load Default Questions?",
+      message: "Restore the default DPDP compliance questions?",
+      confirmLabel: "Load Defaults",
+      variant: "warning"
+    });
+    if (!ok) return;
     const defaults = tenantId !== "ASCII_GROUP" ? ST_PETER_QUESTIONS : DEFAULT_QUESTIONS;
     saveQuestions(defaults);
     addToast("Default questions loaded", "success");
@@ -281,6 +307,13 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   const handleAddPurpose = async (e) => {
     e.preventDefault();
     const pid = editingPurposeId || nextId(purposes, 'purpose_id', 'PUR-');
+    const ok = await confirmAction({
+      title: editingPurposeId ? `Update Purpose ${pid}?` : `Add Purpose ${pid}?`,
+      message: `Save "${newPurpose.code}" (${newPurpose.basis})?`,
+      confirmLabel: editingPurposeId ? "Save Changes" : "Add Purpose",
+      variant: "primary"
+    });
+    if (!ok) return;
     const hasLinks = newPurpose.procIds.length || newPurpose.itemIds.length;
     const descWithLinks = hasLinks
       ? `${newPurpose.desc.trim()} [Procs: ${newPurpose.procIds.join(", ") || "None"} | PII: ${newPurpose.itemIds.join(", ") || "None"}]`
@@ -324,7 +357,13 @@ export default function Form07Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   };
 
   const handleDeletePurpose = async (pid) => {
-    if (!confirm(`Delete Purpose ${pid}?`)) return;
+    const ok = await confirmAction({
+      title: `Delete Purpose ${pid}?`,
+      message: "This will remove the lawful purpose from your RoPA register.",
+      confirmLabel: "Delete",
+      variant: "danger"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/purpose/${pid}?tenant_id=${tenantId}`, { method: "DELETE" });
     addToast(`Purpose ${pid} deleted`, "info");
     loadPurposes();

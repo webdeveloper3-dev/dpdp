@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { API_BASE } from "../../config";
 import { useToast } from "../ui/Toast";
+import { useConfirm } from "../ui/ConfirmDialog";
 import Drawer from "../ui/Drawer";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -51,6 +52,7 @@ function cleanItemName(raw = "") {
 
 export default function FormLineage({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [hops, setHops] = useState([]);
   const [catalog, setCatalog] = useState([]);
   const [processes, setProcesses] = useState([]);
@@ -313,7 +315,14 @@ export default function FormLineage({ tenantId, scopeEntity = "ALL", scopeCompan
   };
 
   const handleDelete = async (lid) => {
-    if (!lid || !confirm(`Reset custom rules for stage ${lid}?`)) return;
+    if (!lid) return;
+    const ok = await confirmAction({
+      title: `Reset Stage ${lid}?`,
+      message: "Reset custom rules for this department stage back to auto-linked defaults?",
+      confirmLabel: "Reset Stage",
+      variant: "warning"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/lineage/${lid}?tenant_id=${tenantId}`, { method: "DELETE" });
     addToast(`Custom stage ${lid} removed`, "info");
     load();

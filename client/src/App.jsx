@@ -8,6 +8,7 @@ import UsersAccessPage from "./pages/admin/UsersAccessPage";
 import ActivityLogsPage from "./pages/admin/ActivityLogsPage";
 import AppShell, { NAV_GROUPS } from "./layout/AppShell";
 import { ToastProvider } from "./components/ui/Toast";
+import { ConfirmProvider } from "./components/ui/ConfirmDialog";
 import CommandPalette from "./components/ui/CommandPalette";
 import ErrorBoundary from "./components/ui/ErrorBoundary";
 import LandingPage from "./components/LandingPage";
@@ -296,6 +297,7 @@ export default function App() {
 
   return (
     <ToastProvider>
+      <ConfirmProvider>
       <ErrorBoundary>
         <AppShell
           activeTab={activeTab}
@@ -473,6 +475,7 @@ export default function App() {
           )}
         </AppShell>
       </ErrorBoundary>
+      </ConfirmProvider>
     </ToastProvider>
   );
 }

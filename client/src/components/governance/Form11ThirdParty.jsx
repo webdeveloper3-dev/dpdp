@@ -3,6 +3,7 @@ import { API_BASE } from "../../config";
 import { nextId } from "../../utils/id";
 import { getMasterOptions } from "../../utils/masterStore";
 import { useToast } from "../ui/Toast";
+import { useConfirm } from "../ui/ConfirmDialog";
 import Drawer from "../ui/Drawer";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -13,6 +14,7 @@ import { Plus, Search, Pencil, Trash2, Database, AppWindow, HardDrive, FolderKan
 
 export default function Form11Detail({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [tpd, setTpd] = useState([]);
   const [search, setSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -57,7 +59,13 @@ export default function Form11Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   };
 
   const handleDelete = async (tid) => {
-    if (!confirm(`Delete Nominee Record ${tid}?`)) return;
+    const ok = await confirmAction({
+      title: `Delete Nominee Record ${tid}?`,
+      message: "This will remove the Section 14 nominee record.",
+      confirmLabel: "Delete",
+      variant: "danger"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/third-party/${tid}?tenant_id=${tenantId}`, { method: "DELETE" });
     addToast(`Nominee ${tid} deleted`, "info");
     load();

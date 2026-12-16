@@ -268,6 +268,8 @@ async function initMySQL() {
           await conn.query("ALTER TABLE `dpdp_collection_points` ADD COLUMN `consent_mechanism` TEXT NULL");
         }
         await conn.query("ALTER TABLE `dpdp_collection_points` MODIFY COLUMN `channel_type` VARCHAR(255) NOT NULL");
+        await conn.query("ALTER TABLE `dpdp_data_catalog` MODIFY COLUMN `process_id` VARCHAR(255) NOT NULL");
+        await conn.query("ALTER TABLE `dpdp_data_catalog` MODIFY COLUMN `data_element_name` VARCHAR(255) NOT NULL");
         await conn.query(
           "UPDATE `dpdp_collection_points` SET `channel_type` = ?, `consent_mechanism` = ? WHERE `tenant_id` = 'ST_PETER_SCHOOL' AND `point_id` = 'COL-01' AND (`consent_mechanism` IS NULL OR `consent_mechanism` = '')",
           ["PHYSICAL_TO_DIGITAL • Paper Scanned & Entered into ERP", "Signed Physical Form [Procs: PRO-01, PRO-06 | Apps: APP-01 | Groups: DPR-01, DPR-02]"]

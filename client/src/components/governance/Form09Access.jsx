@@ -3,6 +3,7 @@ import { API_BASE } from "../../config";
 import { nextId } from "../../utils/id";
 import { getMasterOptions } from "../../utils/masterStore";
 import { useToast } from "../ui/Toast";
+import { useConfirm } from "../ui/ConfirmDialog";
 import Drawer from "../ui/Drawer";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -15,6 +16,7 @@ const cleanPiiName = (raw = "") => String(raw).replace(/\s*\[.*?\]\s*$/, "").tri
 
 export default function Form09Detail({ tenantId, scopeEntity = "ALL", scopeCompany = "ALL" }) {
   const { addToast } = useToast();
+  const confirmAction = useConfirm();
   const [matrix, setMatrix] = useState([]);
   const [piiFields, setPiiFields] = useState([]);
   const [lineage, setLineage] = useState([]);
@@ -71,6 +73,13 @@ export default function Form09Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   const handleAdd = async (e) => {
     e.preventDefault();
     const mid = editingId || nextId(matrix, 'matrix_id', 'ACC-');
+    const ok = await confirmAction({
+      title: editingId ? `Update Access Rule ${mid}?` : `Add Access Rule ${mid}?`,
+      message: `Save RBAC rule for "${newAccess.role}" (${newAccess.permission})?`,
+      confirmLabel: editingId ? "Save Changes" : "Add Rule",
+      variant: "primary"
+    });
+    if (!ok) return;
     const dataEl = newAccess.appId ? `${newAccess.element} [App: ${newAccess.appId}]` : newAccess.element;
     await fetch(`${API_BASE}/dpdp/ropa/access-matrix`, {
       method: "POST",
@@ -93,7 +102,13 @@ export default function Form09Detail({ tenantId, scopeEntity = "ALL", scopeCompa
   };
 
   const handleDelete = async (mid) => {
-    if (!confirm(`Delete Access Rule ${mid}?`)) return;
+    const ok = await confirmAction({
+      title: `Delete Access Rule ${mid}?`,
+      message: "This will remove the RBAC access rule.",
+      confirmLabel: "Delete",
+      variant: "danger"
+    });
+    if (!ok) return;
     await fetch(`${API_BASE}/dpdp/ropa/access-matrix/${mid}?tenant_id=${tenantId}`, { method: "DELETE" });
     addToast(`Access Rule ${mid} deleted`, "info");
     load();
