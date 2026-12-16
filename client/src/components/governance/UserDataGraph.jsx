@@ -111,9 +111,14 @@ export default function UserDataGraph({ scopedData, allData, lineageHops = [] })
           d.canCreate = true;
           d.canUpdate = true;
           d.masking = "UNMASKED";
-          if (!d.created.includes(field.cleanName)) d.created.push(field.cleanName);
+          const createdLabel = `${field.cleanName} (Origin via ${entry.procId})`;
+          if (!d.created.includes(createdLabel)) d.created.push(createdLabel);
         } else {
-          if (!d.received.includes(field.cleanName)) d.received.push(field.cleanName);
+          const originDepId = stageDepts[0].depId;
+          const originDepObj = (allData.dep || []).find((x) => x.department_id === originDepId);
+          const originName = originDepObj ? `${originDepId} (${originDepObj.department_name})` : originDepId;
+          const recLabel = `${field.cleanName} ← from ${originName} (via ${entry.procId})`;
+          if (!d.received.includes(recLabel)) d.received.push(recLabel);
         }
         if (idx > 0) {
           deptHandoffs.add(`${stageDepts[0].depId}->${entry.depId}`);
