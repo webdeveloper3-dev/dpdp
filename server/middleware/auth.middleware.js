@@ -69,8 +69,12 @@ function enforceRopaPermissions(req, res, next) {
   const effPerm = pagePerm?.sections?.[mapping.section] || pagePerm;
 
   if (effPerm) {
-    if (method === "GET" && !effPerm.view) {
-      return res.status(403).json({ success: false, message: `View access denied for ${mapping.page}/${mapping.section}` });
+    if (method === "GET") {
+      // Allow GET on org hierarchy reference endpoints if user has view on any gov-org section
+      const isOrgHierarchyRead = mapping.page === "gov-org" && Object.values(pagePerm?.sections || {}).some((s) => s?.view);
+      if (!effPerm.view && !isOrgHierarchyRead) {
+        return res.status(403).json({ success: false, message: `View access denied for ${mapping.page}/${mapping.section}` });
+      }
     }
     if (method === "POST" && !effPerm.create) {
       return res.status(403).json({ success: false, message: `Create access denied for ${mapping.page}/${mapping.section}` });
