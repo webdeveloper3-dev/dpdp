@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { FileText, Database, Users, Shield, Building2, Target } from "lucide-react";
 import { API_BASE } from "./config";
 import { parseRouteFromLocation, buildUrlFromState } from "./utils/urlRouter";
-import { getStoredUser, setAuthSession, clearAuthSession, installAuthFetchInterceptor, setUnauthorizedHandler } from "./utils/auth";
+import { getStoredUser, setAuthSession, clearAuthSession, installAuthFetchInterceptor, setUnauthorizedHandler, hasPagePermission } from "./utils/auth";
 import LoginPage from "./pages/auth/LoginPage";
 import UsersAccessPage from "./pages/admin/UsersAccessPage";
 import ActivityLogsPage from "./pages/admin/ActivityLogsPage";
@@ -321,10 +321,10 @@ export default function App() {
           }}
         >
           <div className="p-4 sm:p-6 max-w-[1440px] mx-auto space-y-6">
-            {activeTab === "admin-users" && authUser?.role === "SUPER_ADMIN" && (
+            {activeTab === "admin-users" && hasPagePermission(authUser, "admin-users", "view") && (
               <UsersAccessPage tenantId={selectedTenant} currentUser={authUser} />
             )}
-            {activeTab === "activity-logs" && ["SUPER_ADMIN", "ENTITY_ADMIN"].includes(authUser?.role) && (
+            {activeTab === "activity-logs" && hasPagePermission(authUser, "activity-logs", "view") && (
               <ActivityLogsPage
                 currentUser={authUser}
                 onForceLogout={() => {

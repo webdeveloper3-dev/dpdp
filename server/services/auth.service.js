@@ -48,6 +48,17 @@ function parseEntities(raw) {
   }
 }
 
+function parsePermissions(raw) {
+  if (!raw) return null;
+  if (typeof raw === "object" && !Array.isArray(raw)) return raw;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 function sanitizeUser(u) {
   if (!u) return null;
   return {
@@ -56,6 +67,7 @@ function sanitizeUser(u) {
     email: u.email,
     role: u.role,
     assigned_entities: parseEntities(u.assigned_entities),
+    permissions: parsePermissions(u.permissions),
     is_active: Boolean(u.is_active),
     created_at: u.created_at
   };
@@ -147,6 +159,7 @@ class AuthService {
       password_hash: hashPassword(data.password || "User@123"),
       role: data.role || "VIEWER",
       assigned_entities: JSON.stringify(entities),
+      permissions: data.permissions ? JSON.stringify(data.permissions) : null,
       is_active: data.is_active !== false ? 1 : 0
     });
     return sanitizeUser(record);
@@ -161,6 +174,9 @@ class AuthService {
       updates.assigned_entities = JSON.stringify(
         Array.isArray(data.assigned_entities) && data.assigned_entities.length > 0 ? data.assigned_entities : ["*"]
       );
+    }
+    if (data.permissions !== undefined) {
+      updates.permissions = data.permissions ? JSON.stringify(data.permissions) : null;
     }
     if (data.is_active !== undefined) updates.is_active = data.is_active ? 1 : 0;
     if (data.password && String(data.password).trim().length > 0) {

@@ -306,6 +306,7 @@ const PG_SCHEMAS = [
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(32) NOT NULL,
     assigned_entities TEXT,
+    permissions TEXT,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
   )`,
@@ -393,7 +394,8 @@ async function ensurePostgresTables(client) {
   `).catch(() => {});
   await client.query(`
     ALTER TABLE dpdp_users
-      ALTER COLUMN tenant_id DROP NOT NULL
+      ALTER COLUMN tenant_id DROP NOT NULL,
+      ADD COLUMN IF NOT EXISTS permissions TEXT
   `).catch(() => {});
 }
 

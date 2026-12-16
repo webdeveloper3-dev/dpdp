@@ -39,15 +39,55 @@ function requireSuperAdmin(req, res, next) {
   next();
 }
 
+const ROPA_PAGE_MAP = {
+  entity: "gov-org",
+  company: "gov-org",
+  department: "gov-org",
+  function: "gov-org",
+  process: "gov-org",
+  catalog: "gov-data",
+  application: "gov-data",
+  storage: "gov-data",
+  lineage: "gov-data",
+  "collection-point": "gov-collection",
+  "principal-category": "gov-collection",
+  purpose: "gov-collection",
+  "retention-rule": "gov-rules",
+  "disposal-log": "gov-rules",
+  "access-matrix": "gov-rules",
+  processor: "gov-rules",
+  "third-party": "gov-rules",
+  "security-safeguard": "gov-rules"
+};
+
 function enforceRopaPermissions(req, res, next) {
   if (!req.user || req.user.role === "SUPER_ADMIN") return next();
 
   const method = req.method.toUpperCase();
-  if (req.user.role === "VIEWER" && ["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
-    return res.status(403).json({ success: false, message: "Viewer role has read-only access" });
-  }
-  if (req.user.role === "EDITOR" && method === "DELETE") {
-    return res.status(403).json({ success: false, message: "Editor role cannot delete records" });
+  const resource = (req.path || "").split("/").filter(Boolean)[0] || "";
+  const pageId = ROPA_PAGE_MAP[resource];
+  const pagePerm = pageId && req.user.permissions ? req.user.permissions[pageId] : null;
+
+  if (pagePerm) {
+    if (method === "GET" && !pagePerm.view) {
+      return res.status(403).json({ success: false, message: `View access denied for ${pageId}` });
+    }
+    if (method === "POST" && !pagePerm.create) {
+      return res.status(403).json({ success: false, message: `Create access denied for ${pageId}` });
+    }
+    if ((method === "PUT" || method === "PATCH") && !pagePerm.edit) {
+      return res.status(403).json({ success: false, message: `Edit access denied for ${pageId}` });
+    }
+    if (method === "DELETE" && !pagePerm.delete) {
+      return res.status(403).json({ success: false, message: `Delete access denied for ${pageId}` });
+    }
+  } else {
+    if (req.user.role === "VIEWER" && ["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+      return res.status(403).json({ success: false, message: "Viewer role has read-only access" });
+    }
+    if (req.user.role === "EDITOR" && method === "DELETE") {
+      return res.status(403).json({ success: false, message: "Editor role cannot delete records" });
+    }
   }
 
   const assigned = req.user.assigned_entities || [];

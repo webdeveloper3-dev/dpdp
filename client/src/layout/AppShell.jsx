@@ -28,6 +28,7 @@ import {
   Workflow
 } from "lucide-react";
 import Badge from "../components/ui/Badge";
+import { hasPagePermission } from "../utils/auth";
 
 export const NAV_GROUPS = [
   {
@@ -152,16 +153,19 @@ export default function AppShell({
 
       {/* Grouped Navigation */}
       <nav className="flex-1 overflow-y-auto px-2.5 py-4 space-y-6" aria-label="Primary Navigation">
-        {NAV_GROUPS.filter((g) => !g.roles || g.roles.includes(currentUser?.role || "VIEWER")).map((group) => (
+        {NAV_GROUPS.map((group) => ({
+          ...group,
+          visibleItems: group.items.filter((item) => hasPagePermission(currentUser, item.id, "view"))
+        }))
+          .filter((group) => group.visibleItems.length > 0)
+          .map((group) => (
           <div key={group.title} className="space-y-1">
             {(!collapsed || isMobile) && (
               <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                 {group.title}
               </div>
             )}
-            {group.items
-              .filter((item) => !item.roles || item.roles.includes(currentUser?.role || "VIEWER"))
-              .map((item) => {
+            {group.visibleItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               const badgeCount = item.id === "clients" ? clients.length : undefined;

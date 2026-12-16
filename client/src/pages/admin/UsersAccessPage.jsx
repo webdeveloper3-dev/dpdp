@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { UserCog, Plus, Search, Pencil, Trash2 } from "lucide-react";
+import { UserCog, Plus, Search, Pencil, Trash2, ShieldCheck, RotateCcw } from "lucide-react";
 import { API_BASE } from "../../config";
+import { PORTAL_MODULES, ALL_PORTAL_PAGES, getDefaultPermissionsForRole } from "../../utils/auth";
 import PageHeader from "../../components/ui/PageHeader";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
@@ -33,6 +34,7 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
     role: "ENTITY_ADMIN",
     allEntities: false,
     assigned_entities: [],
+    permissions: getDefaultPermissionsForRole("ENTITY_ADMIN"),
     is_active: true
   });
 
@@ -62,6 +64,7 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
       role: "ENTITY_ADMIN",
       allEntities: false,
       assigned_entities: entities[0] ? [entities[0].entity_id] : [],
+      permissions: getDefaultPermissionsForRole("ENTITY_ADMIN"),
       is_active: true
     });
     setDrawerOpen(true);
@@ -69,6 +72,11 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
 
   const startEdit = (u) => {
     const isAll = (u.assigned_entities || []).includes("*");
+    const roleDefaults = getDefaultPermissionsForRole(u.role || "VIEWER");
+    const mergedPerms = {};
+    for (const p of ALL_PORTAL_PAGES) {
+      mergedPerms[p.id] = u.permissions?.[p.id] ? { ...roleDefaults[p.id], ...u.permissions[p.id] } : { ...roleDefaults[p.id] };
+    }
     setEditingId(u.user_id);
     setForm({
       full_name: u.full_name || "",
@@ -77,9 +85,62 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
       role: u.role || "VIEWER",
       allEntities: isAll,
       assigned_entities: isAll ? [] : u.assigned_entities || [],
+      permissions: mergedPerms,
       is_active: u.is_active !== false
     });
     setDrawerOpen(true);
+  };
+
+  const togglePagePerm = (pageId, action) => {
+    setForm((prev) => {
+      const current = prev.permissions?.[pageId] || { view: false, create: false, edit: false, delete: false };
+      const nextVal = !current[action];
+      let nextPage;
+      if (action === "view" && !nextVal) {
+        nextPage = { view: false, create: false, edit: false, delete: false };
+      } else if (action !== "view" && nextVal) {
+        nextPage = { ...current, view: true, [action]: true };
+      } else {
+        nextPage = { ...current, [action]: nextVal };
+      }
+      return {
+        ...prev,
+        permissions: { ...prev.permissions, [pageId]: nextPage }
+      };
+    });
+  };
+
+  const togglePageAll = (pageId) => {
+    setForm((prev) => {
+      const current = prev.permissions?.[pageId] || {};
+      const isAll = current.view && current.create && current.edit && current.delete;
+      return {
+        ...prev,
+        permissions: {
+          ...prev.permissions,
+          [pageId]: { view: !isAll, create: !isAll, edit: !isAll, delete: !isAll }
+        }
+      };
+    });
+  };
+
+  const toggleModuleAll = (pages) => {
+    setForm((prev) => {
+      const allEnabled = pages.every((p) => {
+        const c = prev.permissions?.[p.id];
+        return c?.view && c?.create && c?.edit && c?.delete;
+      });
+      const nextPerms = { ...prev.permissions };
+      for (const p of pages) {
+        nextPerms[p.id] = {
+          view: !allEnabled,
+          create: !allEnabled,
+          edit: !allEnabled,
+          delete: !allEnabled
+        };
+      }
+      return { ...prev, permissions: nextPerms };
+    });
   };
 
   const toggleEntity = (entId) => {
@@ -102,6 +163,7 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
         form.role === "SUPER_ADMIN" || form.allEntities
           ? ["*"]
           : form.assigned_entities,
+      permissions: form.role === "SUPER_ADMIN" ? null : form.permissions,
       is_active: form.is_active
     };
     if (form.password.trim()) payload.password = form.password;
@@ -198,6 +260,7 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
                   <th className="py-3 px-4 font-semibold">User</th>
                   <th className="py-3 px-4 font-semibold">Role</th>
                   <th className="py-3 px-4 font-semibold">Assigned Entities</th>
+                  <th className="py-3 px-4 font-semibold">Module Access</th>
                   <th className="py-3 px-4 font-semibold">Status</th>
                   <th className="py-3 px-4 font-semibold text-right">Actions</th>
                 </tr>
@@ -223,6 +286,21 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
                           ))
                         )}
                       </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      {u.role === "SUPER_ADMIN" ? (
+                        <Badge variant="accent">All {ALL_PORTAL_PAGES.length} Pages</Badge>
+                      ) : (
+                        (() => {
+                          const effective = u.permissions || getDefaultPermissionsForRole(u.role);
+                          const count = ALL_PORTAL_PAGES.filter((p) => effective?.[p.id]?.view).length;
+                          return (
+                            <Badge variant={count > 0 ? "neutral" : "warning"}>
+                              {count} / {ALL_PORTAL_PAGES.length} Pages
+                            </Badge>
+                          );
+                        })()
+                      )}
                     </td>
                     <td className="py-3 px-4">
                       <Badge variant={u.is_active ? "success" : "danger"}>
@@ -262,8 +340,9 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
       <Drawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
+        width="max-w-2xl"
         title={editingId ? `Edit User (${editingId})` : "Create New User"}
-        subtitle="Assign role and Entity-level access permissions."
+        subtitle="Assign role, Entity scope, and module/page-wise CRUD permissions."
       >
         <form onSubmit={handleSave} className="space-y-4">
           <Input
@@ -295,7 +374,14 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
           <Select
             label="Role *"
             value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value })}
+            onChange={(e) => {
+              const nextRole = e.target.value;
+              setForm((prev) => ({
+                ...prev,
+                role: nextRole,
+                permissions: getDefaultPermissionsForRole(nextRole)
+              }));
+            }}
           >
             <option value="SUPER_ADMIN">SUPER_ADMIN (Full Platform & User Control)</option>
             <option value="ENTITY_ADMIN">ENTITY_ADMIN (Full Access to Assigned Entities)</option>
@@ -344,6 +430,101 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
             <option value="true">Active</option>
             <option value="false">Disabled</option>
           </Select>
+
+          {form.role !== "SUPER_ADMIN" && (
+            <div className="space-y-3 pt-3 border-t border-hairline">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-primary">
+                    <ShieldCheck className="w-4 h-4 text-brand" />
+                    <span>Module &amp; Page-Wise Permissions</span>
+                  </div>
+                  <p className="text-[11.5px] text-ink-muted">
+                    Choose which pages this user can open and whether they can Create, Edit, or Delete records.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, permissions: getDefaultPermissionsForRole(prev.role) }))}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-hairline bg-canvas hover:bg-hover text-[11.5px] font-medium text-ink-secondary transition-colors"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Reset Role Defaults</span>
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {PORTAL_MODULES.map((mod) => {
+                  const modAllOn = mod.pages.every((p) => {
+                    const c = form.permissions?.[p.id];
+                    return c?.view && c?.create && c?.edit && c?.delete;
+                  });
+                  return (
+                    <div key={mod.module} className="border border-hairline rounded-lg overflow-hidden bg-canvas/40">
+                      <div className="px-3 py-2 bg-subtle/70 border-b border-hairline flex items-center justify-between">
+                        <span className="text-[12px] font-semibold text-ink-primary">{mod.module}</span>
+                        <button
+                          type="button"
+                          onClick={() => toggleModuleAll(mod.pages)}
+                          className="text-[11px] font-medium text-brand hover:underline"
+                        >
+                          {modAllOn ? "Clear Module" : "Allow Full Module"}
+                        </button>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-[12px]">
+                          <thead className="text-[10.5px] uppercase tracking-wider text-ink-muted border-b border-hairline/70">
+                            <tr>
+                              <th className="py-1.5 px-3 font-semibold">Page</th>
+                              <th className="py-1.5 px-2 text-center font-semibold">View</th>
+                              <th className="py-1.5 px-2 text-center font-semibold">Create</th>
+                              <th className="py-1.5 px-2 text-center font-semibold">Edit</th>
+                              <th className="py-1.5 px-2 text-center font-semibold">Delete</th>
+                              <th className="py-1.5 px-2 text-center font-semibold">All</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-hairline/60">
+                            {mod.pages.map((p) => {
+                              const perm = form.permissions?.[p.id] || { view: false, create: false, edit: false, delete: false };
+                              const rowAll = perm.view && perm.create && perm.edit && perm.delete;
+                              return (
+                                <tr key={p.id} className="hover:bg-hover/50">
+                                  <td className="py-2 px-3">
+                                    <div className="font-medium text-ink-primary">{p.label}</div>
+                                    <div className="text-[11px] text-ink-muted">{p.description}</div>
+                                  </td>
+                                  {["view", "create", "edit", "delete"].map((act) => (
+                                    <td key={act} className="py-2 px-2 text-center">
+                                      <input
+                                        type="checkbox"
+                                        checked={Boolean(perm[act])}
+                                        onChange={() => togglePagePerm(p.id, act)}
+                                        aria-label={`${p.label} ${act}`}
+                                        className="rounded border-hairline cursor-pointer accent-brand"
+                                      />
+                                    </td>
+                                  ))}
+                                  <td className="py-2 px-2 text-center">
+                                    <input
+                                      type="checkbox"
+                                      checked={Boolean(rowAll)}
+                                      onChange={() => togglePageAll(p.id)}
+                                      aria-label={`${p.label} all permissions`}
+                                      className="rounded border-hairline cursor-pointer accent-brand"
+                                    />
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="pt-4 border-t border-hairline flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setDrawerOpen(false)}>Cancel</Button>
