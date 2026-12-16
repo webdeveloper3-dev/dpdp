@@ -273,13 +273,11 @@ async function initMySQL() {
       } catch (_) {}
 
       try {
-        const [userCols] = await conn.query("SHOW COLUMNS FROM `dpdp_users` LIKE 'permissions'");
-        if (!userCols || userCols.length === 0) {
-          await conn.query("ALTER TABLE `dpdp_users` ADD COLUMN `permissions` TEXT NULL");
-        }
-        const [userDeptCols] = await conn.query("SHOW COLUMNS FROM `dpdp_users` LIKE 'assigned_departments'");
-        if (!userDeptCols || userDeptCols.length === 0) {
-          await conn.query("ALTER TABLE `dpdp_users` ADD COLUMN `assigned_departments` TEXT NULL");
+        for (const colName of ["permissions", "assigned_companies", "assigned_departments", "assigned_functions"]) {
+          const [cols] = await conn.query(`SHOW COLUMNS FROM \`dpdp_users\` LIKE '${colName}'`);
+          if (!cols || cols.length === 0) {
+            await conn.query(`ALTER TABLE \`dpdp_users\` ADD COLUMN \`${colName}\` TEXT NULL`);
+          }
         }
       } catch (_) {}
 

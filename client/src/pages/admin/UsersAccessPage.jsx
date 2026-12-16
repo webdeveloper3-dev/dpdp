@@ -24,7 +24,9 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
   const confirmAction = useConfirm();
   const [users, setUsers] = useState([]);
   const [entities, setEntities] = useState([]);
+  const [companies, setCompanies] = useState([]);
   const [departments, setDepartments] = useState([]);
+  const [functionsList, setFunctionsList] = useState([]);
   const [expandedPages, setExpandedPages] = useState({ "gov-org": true, "gov-data": true });
   const [search, setSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -36,22 +38,30 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
     role: "ENTITY_ADMIN",
     allEntities: false,
     assigned_entities: [],
+    allCompanies: true,
+    assigned_companies: [],
     allDepartments: true,
     assigned_departments: [],
+    allFunctions: true,
+    assigned_functions: [],
     permissions: getDefaultPermissionsForRole("ENTITY_ADMIN"),
     is_active: true
   });
 
   const loadAll = async () => {
     try {
-      const [rU, rE, rD] = await Promise.all([
+      const [rU, rE, rC, rD, rF] = await Promise.all([
         fetch(`${API_BASE}/dpdp/users`).then((r) => r.json()),
         fetch(`${API_BASE}/dpdp/ropa/entity?tenant_id=${tenantId}`).then((r) => r.json()),
-        fetch(`${API_BASE}/dpdp/ropa/department?tenant_id=${tenantId}`).then((r) => r.json())
+        fetch(`${API_BASE}/dpdp/ropa/company?tenant_id=${tenantId}`).then((r) => r.json()),
+        fetch(`${API_BASE}/dpdp/ropa/department?tenant_id=${tenantId}`).then((r) => r.json()),
+        fetch(`${API_BASE}/dpdp/ropa/function?tenant_id=${tenantId}`).then((r) => r.json())
       ]);
       if (rU.success) setUsers(rU.users);
-      if (rE.success) setEntities(rE.items);
+      if (rE.success) setEntities(rE.items || []);
+      if (rC.success) setCompanies(rC.items || []);
       if (rD.success) setDepartments(rD.items || []);
+      if (rF.success) setFunctionsList(rF.items || []);
     } catch (_) {
       addToast("Failed to load users", "error");
     }
@@ -70,8 +80,12 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
       role: "ENTITY_ADMIN",
       allEntities: false,
       assigned_entities: entities[0] ? [entities[0].entity_id] : [],
+      allCompanies: true,
+      assigned_companies: [],
       allDepartments: true,
       assigned_departments: [],
+      allFunctions: true,
+      assigned_functions: [],
       permissions: getDefaultPermissionsForRole("ENTITY_ADMIN"),
       is_active: true
     });
@@ -80,7 +94,9 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
 
   const startEdit = (u) => {
     const isAll = (u.assigned_entities || []).includes("*");
+    const isAllCompanies = !u.assigned_companies || u.assigned_companies.includes("*");
     const isAllDepts = !u.assigned_departments || u.assigned_departments.includes("*");
+    const isAllFuncs = !u.assigned_functions || u.assigned_functions.includes("*");
     const roleDefaults = getDefaultPermissionsForRole(u.role || "VIEWER");
     const mergedPerms = {};
     for (const p of ALL_PORTAL_PAGES) {
@@ -104,21 +120,26 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
       role: u.role || "VIEWER",
       allEntities: isAll,
       assigned_entities: isAll ? [] : u.assigned_entities || [],
+      allCompanies: isAllCompanies,
+      assigned_companies: isAllCompanies ? [] : u.assigned_companies || [],
       allDepartments: isAllDepts,
       assigned_departments: isAllDepts ? [] : u.assigned_departments || [],
+      allFunctions: isAllFuncs,
+      assigned_functions: isAllFuncs ? [] : u.assigned_functions || [],
       permissions: mergedPerms,
       is_active: u.is_active !== false
     });
     setDrawerOpen(true);
   };
 
-  const toggleDepartment = (depId) => {
+  const toggleScopeItem = (field, idVal) => {
     setForm((prev) => {
-      const exists = prev.assigned_departments.includes(depId);
-      const next = exists
-        ? prev.assigned_departments.filter((x) => x !== depId)
-        : [...prev.assigned_departments, depId];
-      return { ...prev, assigned_departments: next };
+      const list = prev[field] || [];
+      const exists = list.includes(idVal);
+      return {
+        ...prev,
+        [field]: exists ? list.filter((x) => x !== idVal) : [...list, idVal]
+      };
     });
   };
 
@@ -282,10 +303,18 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
         form.role === "SUPER_ADMIN" || form.allEntities
           ? ["*"]
           : form.assigned_entities,
+      assigned_companies:
+        form.role === "SUPER_ADMIN" || form.allCompanies
+          ? ["*"]
+          : form.assigned_companies,
       assigned_departments:
         form.role === "SUPER_ADMIN" || form.allDepartments
           ? ["*"]
           : form.assigned_departments,
+      assigned_functions:
+        form.role === "SUPER_ADMIN" || form.allFunctions
+          ? ["*"]
+          : form.assigned_functions,
       permissions: form.role === "SUPER_ADMIN" ? null : form.permissions,
       is_active: form.is_active
     };
@@ -547,6 +576,40 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
 
               <div className="space-y-2 pt-2 border-t border-hairline/70">
                 <label className="block text-[12px] font-medium text-ink-secondary">
+                  Assign Companies / Campuses (Entity-Wise)
+                </label>
+                <label className="flex items-center gap-2 text-[13px] text-ink-primary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.allCompanies}
+                    onChange={(e) => setForm({ ...form, allCompanies: e.target.checked })}
+                    className="rounded border-hairline"
+                  />
+                  <span>All Companies (*)</span>
+                </label>
+                {!form.allCompanies && (
+                  <div className="space-y-1.5 pl-1 pt-1">
+                    {companies
+                      .filter((c) => form.allEntities || form.assigned_entities.length === 0 || form.assigned_entities.includes(c.entity_id))
+                      .map((cmp) => (
+                        <label key={cmp.company_id} className="flex items-center gap-2 text-[12.5px] text-ink-secondary cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={form.assigned_companies.includes(cmp.company_id)}
+                            onChange={() => toggleScopeItem("assigned_companies", cmp.company_id)}
+                            className="rounded border-hairline"
+                          />
+                          <span className="font-mono text-[11.5px] text-brand">{cmp.company_id}</span>
+                          <span>{cmp.company_name}</span>
+                          <span className="text-[11px] text-ink-muted">({cmp.entity_id})</span>
+                        </label>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-hairline/70">
+                <label className="block text-[12px] font-medium text-ink-secondary">
                   Assign Departments (Department-Wise Access)
                 </label>
                 <label className="flex items-center gap-2 text-[13px] text-ink-primary cursor-pointer">
@@ -560,18 +623,54 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
                 </label>
                 {!form.allDepartments && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-1 pt-1">
-                    {departments.map((dep) => (
-                      <label key={dep.department_id} className="flex items-center gap-2 text-[12.5px] text-ink-secondary cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={form.assigned_departments.includes(dep.department_id)}
-                          onChange={() => toggleDepartment(dep.department_id)}
-                          className="rounded border-hairline"
-                        />
-                        <span className="font-mono text-[11.5px] text-brand">{dep.department_id}</span>
-                        <span className="truncate">{dep.department_name}</span>
-                      </label>
-                    ))}
+                    {departments
+                      .filter((d) => form.allCompanies || form.assigned_companies.length === 0 || !d.company_id || form.assigned_companies.includes(d.company_id))
+                      .map((dep) => (
+                        <label key={dep.department_id} className="flex items-center gap-2 text-[12.5px] text-ink-secondary cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={form.assigned_departments.includes(dep.department_id)}
+                            onChange={() => toggleScopeItem("assigned_departments", dep.department_id)}
+                            className="rounded border-hairline"
+                          />
+                          <span className="font-mono text-[11.5px] text-brand">{dep.department_id}</span>
+                          <span className="truncate">{dep.department_name}</span>
+                        </label>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-hairline/70">
+                <label className="block text-[12px] font-medium text-ink-secondary">
+                  Assign Functions (Function-Wise Process Access)
+                </label>
+                <label className="flex items-center gap-2 text-[13px] text-ink-primary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.allFunctions}
+                    onChange={(e) => setForm({ ...form, allFunctions: e.target.checked })}
+                    className="rounded border-hairline"
+                  />
+                  <span>All Functions (*)</span>
+                </label>
+                {!form.allFunctions && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-1 pt-1 max-h-44 overflow-y-auto">
+                    {functionsList
+                      .filter((f) => form.allDepartments || form.assigned_departments.length === 0 || form.assigned_departments.includes(f.department_id))
+                      .map((fn) => (
+                        <label key={fn.function_id} className="flex items-center gap-2 text-[12px] text-ink-secondary cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={form.assigned_functions.includes(fn.function_id)}
+                            onChange={() => toggleScopeItem("assigned_functions", fn.function_id)}
+                            className="rounded border-hairline"
+                          />
+                          <span className="font-mono text-[11px] text-brand">{fn.function_id}</span>
+                          <span className="truncate">{fn.function_name}</span>
+                          <span className="text-[10.5px] text-ink-muted">({fn.department_id})</span>
+                        </label>
+                      ))}
                   </div>
                 )}
               </div>

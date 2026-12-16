@@ -67,7 +67,9 @@ function sanitizeUser(u) {
     email: u.email,
     role: u.role,
     assigned_entities: parseEntities(u.assigned_entities),
+    assigned_companies: parseEntities(u.assigned_companies),
     assigned_departments: parseEntities(u.assigned_departments),
+    assigned_functions: parseEntities(u.assigned_functions),
     permissions: parsePermissions(u.permissions),
     is_active: Boolean(u.is_active),
     created_at: u.created_at
@@ -152,8 +154,14 @@ class AuthService {
     const entities = Array.isArray(data.assigned_entities) && data.assigned_entities.length > 0
       ? data.assigned_entities
       : ["*"];
+    const companies = Array.isArray(data.assigned_companies) && data.assigned_companies.length > 0
+      ? data.assigned_companies
+      : ["*"];
     const departments = Array.isArray(data.assigned_departments) && data.assigned_departments.length > 0
       ? data.assigned_departments
+      : ["*"];
+    const functions = Array.isArray(data.assigned_functions) && data.assigned_functions.length > 0
+      ? data.assigned_functions
       : ["*"];
 
     const record = await db.insert("dpdp_users", {
@@ -163,7 +171,9 @@ class AuthService {
       password_hash: hashPassword(data.password || "User@123"),
       role: data.role || "VIEWER",
       assigned_entities: JSON.stringify(entities),
+      assigned_companies: JSON.stringify(companies),
       assigned_departments: JSON.stringify(departments),
+      assigned_functions: JSON.stringify(functions),
       permissions: data.permissions ? JSON.stringify(data.permissions) : null,
       is_active: data.is_active !== false ? 1 : 0
     });
@@ -180,9 +190,19 @@ class AuthService {
         Array.isArray(data.assigned_entities) && data.assigned_entities.length > 0 ? data.assigned_entities : ["*"]
       );
     }
+    if (data.assigned_companies !== undefined) {
+      updates.assigned_companies = JSON.stringify(
+        Array.isArray(data.assigned_companies) && data.assigned_companies.length > 0 ? data.assigned_companies : ["*"]
+      );
+    }
     if (data.assigned_departments !== undefined) {
       updates.assigned_departments = JSON.stringify(
         Array.isArray(data.assigned_departments) && data.assigned_departments.length > 0 ? data.assigned_departments : ["*"]
+      );
+    }
+    if (data.assigned_functions !== undefined) {
+      updates.assigned_functions = JSON.stringify(
+        Array.isArray(data.assigned_functions) && data.assigned_functions.length > 0 ? data.assigned_functions : ["*"]
       );
     }
     if (data.permissions !== undefined) {

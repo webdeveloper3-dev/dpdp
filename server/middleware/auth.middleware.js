@@ -40,24 +40,23 @@ function requireSuperAdmin(req, res, next) {
 }
 
 const ROPA_PAGE_MAP = {
-  entity: "gov-org",
-  company: "gov-org",
-  department: "gov-org",
-  function: "gov-org",
-  process: "gov-org",
-  catalog: "gov-data",
-  application: "gov-data",
-  storage: "gov-data",
-  lineage: "gov-data",
-  "collection-point": "gov-collection",
-  "principal-category": "gov-collection",
-  purpose: "gov-collection",
-  "retention-rule": "gov-rules",
-  "disposal-log": "gov-rules",
-  "access-matrix": "gov-rules",
-  processor: "gov-rules",
-  "third-party": "gov-rules",
-  "security-safeguard": "gov-rules"
+  entity: { page: "gov-org", section: "entities" },
+  company: { page: "gov-org", section: "companies" },
+  department: { page: "gov-org", section: "departments" },
+  function: { page: "gov-org", section: "functions" },
+  process: { page: "gov-org", section: "processes" },
+  catalog: { page: "gov-data", section: "02" },
+  application: { page: "gov-data", section: "03" },
+  processor: { page: "gov-data", section: "10" },
+  storage: { page: "gov-data", section: "04" },
+  lineage: { page: "gov-data", section: "lineage" },
+  "collection-point": { page: "gov-collection", section: "05" },
+  "principal-category": { page: "gov-collection", section: "06" },
+  purpose: { page: "gov-collection", section: "07" },
+  "retention-rule": { page: "gov-rules", section: "08" },
+  "disposal-log": { page: "gov-rules", section: "08" },
+  "access-matrix": { page: "gov-rules", section: "09" },
+  "security-safeguard": { page: "gov-rules", section: "12" }
 };
 
 function enforceRopaPermissions(req, res, next) {
@@ -65,21 +64,22 @@ function enforceRopaPermissions(req, res, next) {
 
   const method = req.method.toUpperCase();
   const resource = (req.path || "").split("/").filter(Boolean)[0] || "";
-  const pageId = ROPA_PAGE_MAP[resource];
-  const pagePerm = pageId && req.user.permissions ? req.user.permissions[pageId] : null;
+  const mapping = ROPA_PAGE_MAP[resource];
+  const pagePerm = mapping && req.user.permissions ? req.user.permissions[mapping.page] : null;
+  const effPerm = pagePerm?.sections?.[mapping.section] || pagePerm;
 
-  if (pagePerm) {
-    if (method === "GET" && !pagePerm.view) {
-      return res.status(403).json({ success: false, message: `View access denied for ${pageId}` });
+  if (effPerm) {
+    if (method === "GET" && !effPerm.view) {
+      return res.status(403).json({ success: false, message: `View access denied for ${mapping.page}/${mapping.section}` });
     }
-    if (method === "POST" && !pagePerm.create) {
-      return res.status(403).json({ success: false, message: `Create access denied for ${pageId}` });
+    if (method === "POST" && !effPerm.create) {
+      return res.status(403).json({ success: false, message: `Create access denied for ${mapping.page}/${mapping.section}` });
     }
-    if ((method === "PUT" || method === "PATCH") && !pagePerm.edit) {
-      return res.status(403).json({ success: false, message: `Edit access denied for ${pageId}` });
+    if ((method === "PUT" || method === "PATCH") && !effPerm.edit) {
+      return res.status(403).json({ success: false, message: `Edit access denied for ${mapping.page}/${mapping.section}` });
     }
-    if (method === "DELETE" && !pagePerm.delete) {
-      return res.status(403).json({ success: false, message: `Delete access denied for ${pageId}` });
+    if (method === "DELETE" && !effPerm.delete) {
+      return res.status(403).json({ success: false, message: `Delete access denied for ${mapping.page}/${mapping.section}` });
     }
   } else {
     if (req.user.role === "VIEWER" && ["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
@@ -95,6 +95,30 @@ function enforceRopaPermissions(req, res, next) {
     const targetEntity = req.body?.entity_id || req.query?.entity_id;
     if (targetEntity && !assigned.includes(targetEntity)) {
       return res.status(403).json({ success: false, message: `Access denied for Entity ${targetEntity}` });
+    }
+  }
+
+  const assignedCompanies = req.user.assigned_companies || [];
+  if (!assignedCompanies.includes("*")) {
+    const targetCompany = req.body?.company_id || req.query?.company_id;
+    if (targetCompany && !assignedCompanies.includes(targetCompany)) {
+      return res.status(403).json({ success: false, message: `Access denied for Company ${targetCompany}` });
+    }
+  }
+
+  const assignedDepartments = req.user.assigned_departments || [];
+  if (!assignedDepartments.includes("*")) {
+    const targetDept = req.body?.department_id || req.query?.department_id;
+    if (targetDept && !assignedDepartments.includes(targetDept)) {
+      return res.status(403).json({ success: false, message: `Access denied for Department ${targetDept}` });
+    }
+  }
+
+  const assignedFunctions = req.user.assigned_functions || [];
+  if (!assignedFunctions.includes("*")) {
+    const targetFn = req.body?.function_id || req.query?.function_id;
+    if (targetFn && !assignedFunctions.includes(targetFn)) {
+      return res.status(403).json({ success: false, message: `Access denied for Function ${targetFn}` });
     }
   }
 

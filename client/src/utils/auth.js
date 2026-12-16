@@ -59,9 +59,11 @@ export const PORTAL_MODULES = [
         label: "3. Collection & Purpose (Forms, Purposes)",
         description: "Collection channels, user groups, purposes & processing activities",
         sections: [
-          { id: "05", label: "Collection Points" },
+          { id: "05", label: "Collection Points & Intake" },
           { id: "06", label: "User Groups & Minors" },
-          { id: "07", label: "Purposes & Activities" }
+          { id: "07", label: "Purposes & Legal Bases" },
+          { id: "07_activities", label: "Processing Activities (16+)" },
+          { id: "07_questions", label: "Statutory Compliance Questions" }
         ]
       },
       {
@@ -74,16 +76,48 @@ export const PORTAL_MODULES = [
           { id: "12", label: "Security Safeguards" }
         ]
       },
-      { id: "data-flow", label: "Visual Data Flow", description: "Interactive end-to-end data flow diagram & lifecycle explorer" }
+      {
+        id: "data-flow",
+        label: "Visual Data Flow",
+        description: "Interactive end-to-end data flow diagram & lifecycle explorer",
+        sections: [
+          { id: "flow_lifecycle", label: "Department & PII Lifecycle" },
+          { id: "flow_graph", label: "Interactive Architecture Graph" }
+        ]
+      }
     ]
   },
   {
     module: "Consent Management Portal",
     pages: [
-      { id: "notices", label: "Notices & 24 Languages", description: "Section 5 privacy notices, approval copy & multilingual editor" },
+      {
+        id: "notices",
+        label: "Notices & 24 Languages",
+        description: "Section 5 privacy notices, approval copy & multilingual editor",
+        sections: [
+          { id: "notice_report", label: "Approval Copy Report (Part A + B)" },
+          { id: "notice_editor", label: "Multilingual Notice Editor (24 Languages)" }
+        ]
+      },
       { id: "consent", label: "Consent Simulator", description: "Live Section 6 & 9 VPC consent collection & receipts" },
-      { id: "privacy", label: "User Privacy Center", description: "Lookup user consents, withdraw & download receipts" },
-      { id: "dsr", label: "DSR & Grievances", description: "Data principal access, correction, erasure & grievance tickets" }
+      {
+        id: "privacy",
+        label: "User Privacy Center",
+        description: "Lookup user consents, withdraw & download receipts",
+        sections: [
+          { id: "privacy_lookup", label: "Consent Receipts & History" },
+          { id: "privacy_withdraw", label: "Withdraw / Update Consent" }
+        ]
+      },
+      {
+        id: "dsr",
+        label: "DSR & Grievances",
+        description: "Data principal access, correction, erasure & grievance tickets",
+        sections: [
+          { id: "dsr_requests", label: "DSR Requests (Access / Erase)" },
+          { id: "dsr_grievances", label: "Grievance Tickets & SLA" }
+        ]
+      }
     ]
   },
   {
@@ -97,7 +131,15 @@ export const PORTAL_MODULES = [
   {
     module: "Admin & Master",
     pages: [
-      { id: "activity-logs", label: "Activity & Audit Logs", description: "View active user sessions, terminate sessions & audit trail" },
+      {
+        id: "activity-logs",
+        label: "Activity & Audit Logs",
+        description: "View active user sessions, terminate sessions & audit trail",
+        sections: [
+          { id: "sessions", label: "User Sessions & Terminate" },
+          { id: "activities", label: "All Create / Update / Delete Logs" }
+        ]
+      },
       { id: "master-data", label: "Dropdown Masters", description: "Manage configurable dropdown options & master lists" },
       { id: "admin-users", label: "Users & Access", description: "Create users, assign entities & manage page permissions" }
     ]
