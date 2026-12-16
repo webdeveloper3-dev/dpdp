@@ -889,87 +889,128 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
                 </marker>
               </defs>
 
-              {visibleEdges.map((edge, edgeIdx) => {
-                const { path, midX, midY } = buildEdgePath(edge);
-                const isHighlighted =
-                  !activeFocusId ||
-                  edge.from === activeFocusId ||
-                  edge.to === activeFocusId;
-                const pulseDelay = `${(edgeIdx * 0.25).toFixed(2)}s`;
-                const seqNum = edgeIdx + 1;
-                return (
-                  <g key={edge.id} style={{ opacity: isHighlighted ? 1 : 0.2 }}>
-                    <path
-                      id={edge.id}
-                      d={path}
-                      fill="none"
-                      stroke={isHighlighted && activeFocusId ? "var(--accent)" : "var(--text-muted)"}
-                      strokeWidth={isHighlighted && activeFocusId ? 2.25 : 1.5}
-                      strokeDasharray={pulseEnabled ? "8 6" : undefined}
-                      markerEnd={
-                        isHighlighted && activeFocusId
-                          ? "url(#dpdp-arrow)"
-                          : "url(#dpdp-arrow-muted)"
-                      }
-                    >
+              {(() => {
+                const nodeWave = {};
+                const inCount = {};
+                const outCount = {};
+                visibleEdges.forEach((e) => {
+                  inCount[e.to] = (inCount[e.to] || 0) + 1;
+                  outCount[e.from] = (outCount[e.from] || 0) + 1;
+                });
+                for (let pass = 0; pass < 10; pass++) {
+                  visibleEdges.forEach((e) => {
+                    const nextW = (nodeWave[e.from] || 0) + 1;
+                    if (nextW > (nodeWave[e.to] || 0)) nodeWave[e.to] = nextW;
+                  });
+                }
+                const PULSE_STYLE = {
+                  org: { color: "#0F766E", shape: "diamond" },
+                  data: { color: "#1D4ED8", shape: "circle" },
+                  collection: { color: "#B45309", shape: "triangle" },
+                  rules: { color: "#7C3AED", shape: "pill" }
+                };
+                return visibleEdges.map((edge, edgeIdx) => {
+                  const { path, midX, midY } = buildEdgePath(edge);
+                  const isHighlighted =
+                    !activeFocusId ||
+                    edge.from === activeFocusId ||
+                    edge.to === activeFocusId;
+                  const wave = nodeWave[edge.from] || 0;
+                  const pulseDelay = `${(wave * 0.85).toFixed(2)}s`;
+                  const seqNum = wave + 1;
+                  const pStyle = PULSE_STYLE[edge.group] || PULSE_STYLE.data;
+                  const strokeColor = isHighlighted && activeFocusId ? pStyle.color : "var(--text-muted)";
+                  return (
+                    <g key={edge.id} style={{ opacity: isHighlighted ? 1 : 0.2 }}>
+                      <path
+                        id={edge.id}
+                        d={path}
+                        fill="none"
+                        stroke={strokeColor}
+                        strokeWidth={isHighlighted && activeFocusId ? 2.25 : 1.5}
+                        strokeDasharray={pulseEnabled ? "8 6" : undefined}
+                        markerEnd={
+                          isHighlighted && activeFocusId
+                            ? "url(#dpdp-arrow)"
+                            : "url(#dpdp-arrow-muted)"
+                        }
+                      >
+                        {pulseEnabled && (
+                          <animate
+                            attributeName="stroke-dashoffset"
+                            from="28"
+                            to="0"
+                            dur="1.1s"
+                            repeatCount="indefinite"
+                          />
+                        )}
+                      </path>
                       {pulseEnabled && (
-                        <animate
-                          attributeName="stroke-dashoffset"
-                          from="28"
-                          to="0"
-                          dur="1.1s"
-                          repeatCount="indefinite"
-                        />
+                        <g>
+                          <circle r="7" fill={pStyle.color} opacity="0.22">
+                            <animateMotion dur="2.4s" begin={pulseDelay} repeatCount="indefinite" path={path} />
+                          </circle>
+                          {pStyle.shape === "diamond" && (
+                            <rect x="-4" y="-4" width="8" height="8" rx="1" transform="rotate(45)" fill={pStyle.color}>
+                              <animateMotion dur="2.4s" begin={pulseDelay} repeatCount="indefinite" path={path} />
+                            </rect>
+                          )}
+                          {pStyle.shape === "circle" && (
+                            <circle r="3.6" fill={pStyle.color}>
+                              <animateMotion dur="2.4s" begin={pulseDelay} repeatCount="indefinite" path={path} />
+                            </circle>
+                          )}
+                          {pStyle.shape === "triangle" && (
+                            <polygon points="-4,-3.5 5,0 -4,3.5" fill={pStyle.color}>
+                              <animateMotion dur="2.4s" begin={pulseDelay} repeatCount="indefinite" rotate="auto" path={path} />
+                            </polygon>
+                          )}
+                          {pStyle.shape === "pill" && (
+                            <rect x="-5" y="-2.5" width="10" height="5" rx="2.5" fill={pStyle.color}>
+                              <animateMotion dur="2.4s" begin={pulseDelay} repeatCount="indefinite" rotate="auto" path={path} />
+                            </rect>
+                          )}
+                        </g>
                       )}
-                    </path>
-                    {pulseEnabled && (
-                      <>
-                        <circle r="6.5" fill="var(--accent)" opacity="0.25">
-                          <animateMotion dur="2.8s" begin={pulseDelay} repeatCount="indefinite" path={path} />
-                        </circle>
-                        <circle r="3.2" fill="var(--accent)">
-                          <animateMotion dur="2.8s" begin={pulseDelay} repeatCount="indefinite" path={path} />
-                        </circle>
-                      </>
-                    )}
-                    <g transform={`translate(${midX}, ${midY})`}>
-                      <rect
-                        x="-44"
-                        y="-10"
-                        width="88"
-                        height="20"
-                        rx="3"
-                        fill="var(--bg-surface)"
-                        stroke={isHighlighted && activeFocusId ? "var(--accent)" : "var(--border-hairline)"}
-                        strokeWidth="1"
-                      />
-                      <circle cx="-33" cy="0" r="7" fill="var(--accent)" opacity="0.16" />
-                      <text
-                        x="-33"
-                        y="0"
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fontSize="8.5"
-                        fontWeight="700"
-                        fill="var(--accent)"
-                      >
-                        {seqNum}
-                      </text>
-                      <text
-                        x="7"
-                        y="0"
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fontSize="9"
-                        fontWeight="500"
-                        fill="var(--text-secondary)"
-                      >
-                        {edge.label}
-                      </text>
+                      <g transform={`translate(${midX}, ${midY})`}>
+                        <rect
+                          x="-44"
+                          y="-10"
+                          width="88"
+                          height="20"
+                          rx="3"
+                          fill="var(--bg-surface)"
+                          stroke={isHighlighted && activeFocusId ? pStyle.color : "var(--border-hairline)"}
+                          strokeWidth="1"
+                        />
+                        <circle cx="-33" cy="0" r="7" fill={pStyle.color} opacity="0.16" />
+                        <text
+                          x="-33"
+                          y="0"
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fontSize="8.5"
+                          fontWeight="700"
+                          fill={pStyle.color}
+                        >
+                          {seqNum}
+                        </text>
+                        <text
+                          x="7"
+                          y="0"
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fontSize="9"
+                          fontWeight="500"
+                          fill="var(--text-secondary)"
+                        >
+                          {edge.label}
+                        </text>
+                      </g>
                     </g>
-                  </g>
-                );
-              })}
+                  );
+                });
+              })()}
             </svg>
 
             {/* Draggable Flow Cards Layer */}

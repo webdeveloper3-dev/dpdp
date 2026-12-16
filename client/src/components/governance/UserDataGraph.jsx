@@ -444,63 +444,98 @@ export default function UserDataGraph({ scopedData, allData, lineageHops = [] })
                   <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
                 </marker>
               </defs>
-              {edges.map((edge, edgeIdx) => {
-                const { path, midX, midY } = buildEdgePath(edge);
-                if (!path) return null;
-                const isHi = !activeFocusId || edge.from === activeFocusId || edge.to === activeFocusId;
-                const pulseDelay = `${(edgeIdx * 0.25).toFixed(2)}s`;
-                const seqNum = edgeIdx + 1;
-                return (
-                  <g key={edge.id} style={{ opacity: isHi ? 1 : 0.2 }}>
-                    <path
-                      d={path}
-                      fill="none"
-                      stroke={isHi && activeFocusId ? "var(--accent)" : "var(--text-muted)"}
-                      strokeWidth={isHi && activeFocusId ? 2.2 : 1.4}
-                      strokeDasharray={pulseEnabled ? "8 6" : undefined}
-                      markerEnd={isHi && activeFocusId ? "url(#udg-arrow)" : "url(#udg-arrow-muted)"}
-                    >
+              {(() => {
+                const nodeWave = {};
+                for (let pass = 0; pass < 8; pass++) {
+                  edges.forEach((e) => {
+                    const nextW = (nodeWave[e.from] || 0) + 1;
+                    if (nextW > (nodeWave[e.to] || 0)) nodeWave[e.to] = nextW;
+                  });
+                }
+                const getEdgeStyle = (edge) => {
+                  const lbl = (edge.label || "").toLowerCase();
+                  if (lbl.includes("create")) return { color: "#059669", shape: "circle" };
+                  if (lbl.includes("share")) return { color: "#1D4ED8", shape: "diamond" };
+                  if (lbl.includes("use")) return { color: "#0F766E", shape: "triangle" };
+                  return { color: "#7C3AED", shape: "pill" };
+                };
+                return edges.map((edge) => {
+                  const { path, midX, midY } = buildEdgePath(edge);
+                  if (!path) return null;
+                  const isHi = !activeFocusId || edge.from === activeFocusId || edge.to === activeFocusId;
+                  const wave = nodeWave[edge.from] || 0;
+                  const pulseDelay = `${(wave * 0.85).toFixed(2)}s`;
+                  const seqNum = wave + 1;
+                  const pStyle = getEdgeStyle(edge);
+                  return (
+                    <g key={edge.id} style={{ opacity: isHi ? 1 : 0.2 }}>
+                      <path
+                        d={path}
+                        fill="none"
+                        stroke={isHi && activeFocusId ? pStyle.color : "var(--text-muted)"}
+                        strokeWidth={isHi && activeFocusId ? 2.2 : 1.4}
+                        strokeDasharray={pulseEnabled ? "8 6" : undefined}
+                        markerEnd={isHi && activeFocusId ? "url(#udg-arrow)" : "url(#udg-arrow-muted)"}
+                      >
+                        {pulseEnabled && (
+                          <animate
+                            attributeName="stroke-dashoffset"
+                            from="28"
+                            to="0"
+                            dur="1.1s"
+                            repeatCount="indefinite"
+                          />
+                        )}
+                      </path>
                       {pulseEnabled && (
-                        <animate
-                          attributeName="stroke-dashoffset"
-                          from="28"
-                          to="0"
-                          dur="1.1s"
-                          repeatCount="indefinite"
-                        />
+                        <g>
+                          <circle r="7" fill={pStyle.color} opacity="0.22">
+                            <animateMotion dur="2.4s" begin={pulseDelay} repeatCount="indefinite" path={path} />
+                          </circle>
+                          {pStyle.shape === "circle" && (
+                            <circle r="3.6" fill={pStyle.color}>
+                              <animateMotion dur="2.4s" begin={pulseDelay} repeatCount="indefinite" path={path} />
+                            </circle>
+                          )}
+                          {pStyle.shape === "diamond" && (
+                            <rect x="-4" y="-4" width="8" height="8" rx="1" transform="rotate(45)" fill={pStyle.color}>
+                              <animateMotion dur="2.4s" begin={pulseDelay} repeatCount="indefinite" path={path} />
+                            </rect>
+                          )}
+                          {pStyle.shape === "triangle" && (
+                            <polygon points="-4,-3.5 5,0 -4,3.5" fill={pStyle.color}>
+                              <animateMotion dur="2.4s" begin={pulseDelay} repeatCount="indefinite" rotate="auto" path={path} />
+                            </polygon>
+                          )}
+                          {pStyle.shape === "pill" && (
+                            <rect x="-5" y="-2.5" width="10" height="5" rx="2.5" fill={pStyle.color}>
+                              <animateMotion dur="2.4s" begin={pulseDelay} repeatCount="indefinite" rotate="auto" path={path} />
+                            </rect>
+                          )}
+                        </g>
                       )}
-                    </path>
-                    {pulseEnabled && (
-                      <>
-                        <circle r="6.5" fill="var(--accent)" opacity="0.25">
-                          <animateMotion dur="2.8s" begin={pulseDelay} repeatCount="indefinite" path={path} />
-                        </circle>
-                        <circle r="3.2" fill="var(--accent)">
-                          <animateMotion dur="2.8s" begin={pulseDelay} repeatCount="indefinite" path={path} />
-                        </circle>
-                      </>
-                    )}
-                    <g transform={`translate(${midX}, ${midY})`}>
-                      <rect
-                        x="-42"
-                        y="-10"
-                        width="84"
-                        height="20"
-                        rx="3"
-                        fill="var(--bg-surface)"
-                        stroke={isHi && activeFocusId ? "var(--accent)" : "var(--border-hairline)"}
-                      />
-                      <circle cx="-31" cy="0" r="7" fill="var(--accent)" opacity="0.16" />
-                      <text x="-31" y="0" textAnchor="middle" dominantBaseline="central" fontSize="8.5" fontWeight="700" fill="var(--accent)">
-                        {seqNum}
-                      </text>
-                      <text x="7" y="0" textAnchor="middle" dominantBaseline="central" fontSize="9" fontWeight="500" fill="var(--text-secondary)">
-                        {edge.label}
-                      </text>
+                      <g transform={`translate(${midX}, ${midY})`}>
+                        <rect
+                          x="-42"
+                          y="-10"
+                          width="84"
+                          height="20"
+                          rx="3"
+                          fill="var(--bg-surface)"
+                          stroke={isHi && activeFocusId ? pStyle.color : "var(--border-hairline)"}
+                        />
+                        <circle cx="-31" cy="0" r="7" fill={pStyle.color} opacity="0.16" />
+                        <text x="-31" y="0" textAnchor="middle" dominantBaseline="central" fontSize="8.5" fontWeight="700" fill={pStyle.color}>
+                          {seqNum}
+                        </text>
+                        <text x="7" y="0" textAnchor="middle" dominantBaseline="central" fontSize="9" fontWeight="500" fill="var(--text-secondary)">
+                          {edge.label}
+                        </text>
+                      </g>
                     </g>
-                  </g>
-                );
-              })}
+                  );
+                });
+              })()}
             </svg>
 
             {nodes.map((node) => {
@@ -532,9 +567,9 @@ export default function UserDataGraph({ scopedData, allData, lineageHops = [] })
                     <span className="px-1.5 py-0.5 rounded-sm bg-subtle text-ink-secondary font-medium truncate">
                       {node.badgeText || node.kind}
                     </span>
-                    {node.crudText && (
-                      <span className="font-mono text-brand truncate">{node.crudText}</span>
-                    )}
+                    <span className="font-mono text-brand truncate">
+                      {node.crudText || `In:${edges.filter((e) => e.to === node.id).length} Out:${edges.filter((e) => e.from === node.id).length}`}
+                    </span>
                   </div>
                 </div>
               );
