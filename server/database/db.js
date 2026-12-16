@@ -273,6 +273,13 @@ async function initMySQL() {
       } catch (_) {}
 
       try {
+        const [userCols] = await conn.query("SHOW COLUMNS FROM `dpdp_users` LIKE 'permissions'");
+        if (!userCols || userCols.length === 0) {
+          await conn.query("ALTER TABLE `dpdp_users` ADD COLUMN `permissions` TEXT NULL");
+        }
+      } catch (_) {}
+
+      try {
         const [cpCols] = await conn.query("SHOW COLUMNS FROM `dpdp_collection_points` LIKE 'consent_mechanism'");
         if (!cpCols || cpCols.length === 0) {
           await conn.query("ALTER TABLE `dpdp_collection_points` ADD COLUMN `consent_mechanism` TEXT NULL");
