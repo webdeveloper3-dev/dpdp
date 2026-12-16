@@ -431,6 +431,23 @@ export default function UsersAccessPage({ tenantId, currentUser }) {
             <option value="false">Disabled</option>
           </Select>
 
+          {form.role === "SUPER_ADMIN" && (
+            <div className="p-3.5 rounded-lg border border-brand/30 bg-brand/5 space-y-1.5">
+              <div className="flex items-center gap-2 text-[12.5px] font-semibold text-ink-primary">
+                <ShieldCheck className="w-4 h-4 text-brand" />
+                <span>Full Platform Access (Super Admin)</span>
+              </div>
+              <p className="text-[12px] text-ink-muted">
+                Super Admin has unrestricted View, Create, Edit, and Delete access across{" "}
+                <strong className="text-ink-primary">All Entities (*)</strong> and all{" "}
+                <strong className="text-ink-primary">{ALL_PORTAL_PAGES.length} portal pages</strong>. Change Role to{" "}
+                <span className="font-mono text-ink-secondary">ENTITY_ADMIN</span>,{" "}
+                <span className="font-mono text-ink-secondary">EDITOR</span>, or{" "}
+                <span className="font-mono text-ink-secondary">VIEWER</span> to customize Entities and page-wise permissions.
+              </p>
+            </div>
+          )}
+
           {form.role !== "SUPER_ADMIN" && (
             <div className="space-y-3 pt-3 border-t border-hairline">
               <div className="flex flex-wrap items-center justify-between gap-2">
