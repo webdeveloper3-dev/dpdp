@@ -21,6 +21,14 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(dpdpAuditLogger());
 
+// Root & Render Health Probe
+app.get("/", (_req, res) => {
+  res.json({ success: true, service: "DPDP Compliance Engine", health: "/api/health" });
+});
+app.get("/health", (_req, res) => {
+  res.json({ success: true, status: "UP", service: "DPDP Compliance Engine" });
+});
+
 // Mount Central Main Router under /api
 app.use("/api", mainRouter);
 
