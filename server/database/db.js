@@ -15,8 +15,16 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const mysql = require("mysql2/promise");
+const { Pool: PgPool } = require("pg");
 const config = require("../config");
 const logger = require("../utils/logger");
+const {
+  ensurePostgresTables,
+  getPgColumnsCache,
+  preparePgRow,
+  upsertPgRow,
+  syncPgSequences
+} = require("./pgAdapter");
 
 const DB_FILE = path.join(__dirname, "dpdp_data.json");
 
@@ -93,9 +101,11 @@ let autoInc = {
 // Cached table valid columns from MySQL
 let tableColumnsCache = {};
 
-// MySQL Pool Instance
+// Database Pool Instances
 let pool = null;
+let pgPool = null;
 let isMySQLReady = false;
+let isPgReady = false;
 let initPromise = null;
 
 // 1. Initial file load (immediate synchronous start)
@@ -312,7 +322,14 @@ async function initMySQL() {
               totalLoaded += rows.length;
             }
           } catch (err) {
-            if (pool) {
+            if (pgPool) {
+      try {
+        await pgPool.end();
+      } catch (_) {}
+      pgPool = null;
+      isPgReady = false;
+    }
+    if (pool) {
               logger.warn(`[DPDP DB] Error reading ${tableName} from MySQL:`, err.message);
             }
           }
@@ -333,10 +350,75 @@ async function initMySQL() {
   return initPromise;
 }
 
-// Auto-trigger MySQL initialization
-initMySQL().catch(err => {
-  logger.warn("[DPDP DB] Deferred MySQL initialization notice:", err.message);
-});
+async function initPostgres() {
+  try {
+    pgPool = new PgPool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: { rejectUnauthorized: false },
+      max: 10
+    });
+    const client = await pgPool.connect();
+    await ensurePostgresTables(client);
+    tableColumnsCache = await getPgColumnsCache(client, Object.keys(tables));
+
+    let totalLoaded = 0;
+    for (const tableName of Object.keys(tables)) {
+      try {
+        const { rows } = await client.query(`SELECT * FROM "${tableName}"`);
+        if (rows && rows.length > 0) {
+          tables[tableName] = rows;
+          totalLoaded += rows.length;
+        }
+      } catch (err) {
+        logger.warn(`[DPDP DB] Error reading ${tableName} from PostgreSQL:`, err.message);
+      }
+    }
+
+    // If Neon DB is brand new / empty, auto-seed from local dpdp_data.json snapshot
+    if ((tables.dpdp_clients || []).length === 0 && fs.existsSync(DB_FILE)) {
+      try {
+        const seedJson = JSON.parse(fs.readFileSync(DB_FILE, "utf8"));
+        const seedTables = seedJson.tables || {};
+        let seededCount = 0;
+        for (const tableName of Object.keys(tables)) {
+          const rows = seedTables[tableName] || [];
+          for (const r of rows) {
+            await upsertPgRow(client, tableColumnsCache[tableName], tableName, TABLE_PKS[tableName], r);
+            seededCount++;
+          }
+          if (rows.length > 0) tables[tableName] = rows;
+        }
+        await syncPgSequences(client);
+        logger.info(`[DPDP DB] Auto-seeded ${seededCount} rows into empty Neon PostgreSQL database`);
+      } catch (seedErr) {
+        logger.warn("[DPDP DB] Neon auto-seed warning:", seedErr.message);
+      }
+    } else {
+      await syncPgSequences(client);
+    }
+
+    client.release();
+    isPgReady = true;
+    logger.info(`[DPDP DB] Connected to Neon PostgreSQL [${totalLoaded} rows loaded]`);
+    return true;
+  } catch (err) {
+    logger.warn(`[DPDP DB] PostgreSQL connection unavailable (${err.message}). Falling back.`);
+    isPgReady = false;
+    return false;
+  }
+}
+
+// Auto-trigger Database initialization (Neon PostgreSQL if DATABASE_URL set, else MySQL)
+if (process.env.DATABASE_URL) {
+  initPromise = initPostgres();
+  initPromise.catch(err => {
+    logger.warn("[DPDP DB] Deferred PostgreSQL initialization notice:", err.message);
+  });
+} else {
+  initMySQL().catch(err => {
+    logger.warn("[DPDP DB] Deferred MySQL initialization notice:", err.message);
+  });
+}
 
 const db = {
   /**
@@ -375,6 +457,20 @@ const db = {
     }
     if (!item.created_at) {
       item.created_at = new Date().toISOString();
+    }
+
+    // Write-through to PostgreSQL (Neon)
+    if (isPgReady && pgPool) {
+      try {
+        const inserted = await upsertPgRow(pgPool, tableColumnsCache[tableName], tableName, TABLE_PKS[tableName], item);
+        if (inserted) {
+          if (tableName === "dpdp_consent_records" && inserted.consent_id) item.consent_id = inserted.consent_id;
+          if (tableName === "dpdp_consent_items" && inserted.item_id) item.item_id = inserted.item_id;
+          if (tableName === "dpdp_disposal_log" && inserted.disposal_id) item.disposal_id = inserted.disposal_id;
+        }
+      } catch (err) {
+        logger.error(`[DPDP DB] PostgreSQL insert error on ${tableName}:`, err.message);
+      }
     }
 
     // Write-through to MySQL
@@ -429,6 +525,25 @@ const db = {
         const oldItem = list[i];
         const updatedItem = { ...oldItem, ...updates, updated_at: nowIso };
 
+        if (isPgReady && pgPool) {
+          try {
+            const pks = TABLE_PKS[tableName] || [];
+            const pkConditions = pks.filter(k => oldItem[k] !== undefined);
+            if (pkConditions.length > 0) {
+              const pgUpdates = preparePgRow(tableColumnsCache[tableName], { ...updates, updated_at: nowIso });
+              const updateKeys = Object.keys(pgUpdates);
+              if (updateKeys.length > 0) {
+                const setClause = updateKeys.map((k, idx) => `"${k}" = $${idx + 1}`).join(", ");
+                const whereClause = pkConditions.map((k, idx) => `"${k}" = $${updateKeys.length + idx + 1}`).join(" AND ");
+                const params = [...updateKeys.map(k => pgUpdates[k]), ...pkConditions.map(k => oldItem[k])];
+                await pgPool.query(`UPDATE "${tableName}" SET ${setClause} WHERE ${whereClause}`, params);
+              }
+            }
+          } catch (err) {
+            logger.error(`[DPDP DB] PostgreSQL update error on ${tableName}:`, err.message);
+          }
+        }
+
         if (isMySQLReady && pool) {
           try {
             const pks = TABLE_PKS[tableName] || [];
@@ -467,6 +582,22 @@ const db = {
   async delete(tableName, filterFn) {
     const list = tables[tableName] || [];
     const toDelete = list.filter(item => filterFn(item));
+
+    if (toDelete.length > 0 && isPgReady && pgPool) {
+      const pks = TABLE_PKS[tableName] || [];
+      for (const item of toDelete) {
+        try {
+          const pkConditions = pks.filter(k => item[k] !== undefined);
+          if (pkConditions.length > 0) {
+            const whereClause = pkConditions.map((k, idx) => `"${k}" = $${idx + 1}`).join(" AND ");
+            const params = pkConditions.map(k => item[k]);
+            await pgPool.query(`DELETE FROM "${tableName}" WHERE ${whereClause}`, params);
+          }
+        } catch (err) {
+          logger.error(`[DPDP DB] PostgreSQL delete error on ${tableName}:`, err.message);
+        }
+      }
+    }
 
     if (toDelete.length > 0 && isMySQLReady && pool) {
       const pks = TABLE_PKS[tableName] || [];
@@ -533,6 +664,13 @@ const db = {
   async close() {
     if (initPromise) {
       try { await initPromise; } catch (_) {}
+    }
+    if (pgPool) {
+      try {
+        await pgPool.end();
+      } catch (_) {}
+      pgPool = null;
+      isPgReady = false;
     }
     if (pool) {
       try {
