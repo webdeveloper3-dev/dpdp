@@ -25,12 +25,10 @@ app.use(dpdpAuditLogger());
 app.get("/", (_req, res) => {
   res.json({ success: true, service: "DPDP Compliance Engine", health: "/api/health" });
 });
-app.get("/health", (_req, res) => {
-  res.json({ success: true, status: "UP", service: "DPDP Compliance Engine" });
-});
 
-// Mount Central Main Router under /api
+// Mount Central Main Router under /api (and / as fallback when VITE_API_BASE omits /api)
 app.use("/api", mainRouter);
+app.use("/", mainRouter);
 
 // 404 & Centralized Error Handlers
 app.use(notFoundHandler);
