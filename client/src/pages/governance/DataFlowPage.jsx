@@ -889,12 +889,14 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
                 </marker>
               </defs>
 
-              {visibleEdges.map((edge) => {
+              {visibleEdges.map((edge, edgeIdx) => {
                 const { path, midX, midY } = buildEdgePath(edge);
                 const isHighlighted =
                   !activeFocusId ||
                   edge.from === activeFocusId ||
                   edge.to === activeFocusId;
+                const pulseDelay = `${(edgeIdx * 0.25).toFixed(2)}s`;
+                const seqNum = edgeIdx + 1;
                 return (
                   <g key={edge.id} style={{ opacity: isHighlighted ? 1 : 0.2 }}>
                     <path
@@ -903,33 +905,62 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
                       fill="none"
                       stroke={isHighlighted && activeFocusId ? "var(--accent)" : "var(--text-muted)"}
                       strokeWidth={isHighlighted && activeFocusId ? 2.25 : 1.5}
-                      strokeDasharray={pulseEnabled ? "6 4" : undefined}
+                      strokeDasharray={pulseEnabled ? "8 6" : undefined}
                       markerEnd={
                         isHighlighted && activeFocusId
                           ? "url(#dpdp-arrow)"
                           : "url(#dpdp-arrow-muted)"
                       }
-                    />
+                    >
+                      {pulseEnabled && (
+                        <animate
+                          attributeName="stroke-dashoffset"
+                          from="28"
+                          to="0"
+                          dur="1.1s"
+                          repeatCount="indefinite"
+                        />
+                      )}
+                    </path>
                     {pulseEnabled && (
-                      <circle r="3.5" fill="var(--accent)">
-                        <animateMotion dur="2.4s" repeatCount="indefinite" path={path} />
-                      </circle>
+                      <>
+                        <circle r="6.5" fill="var(--accent)" opacity="0.25">
+                          <animateMotion dur="2.8s" begin={pulseDelay} repeatCount="indefinite" path={path} />
+                        </circle>
+                        <circle r="3.2" fill="var(--accent)">
+                          <animateMotion dur="2.8s" begin={pulseDelay} repeatCount="indefinite" path={path} />
+                        </circle>
+                      </>
                     )}
                     <g transform={`translate(${midX}, ${midY})`}>
                       <rect
-                        x="-36"
-                        y="-9"
-                        width="72"
-                        height="18"
-                        rx="2"
+                        x="-44"
+                        y="-10"
+                        width="88"
+                        height="20"
+                        rx="3"
                         fill="var(--bg-surface)"
-                        stroke="var(--border-hairline)"
+                        stroke={isHighlighted && activeFocusId ? "var(--accent)" : "var(--border-hairline)"}
                         strokeWidth="1"
                       />
+                      <circle cx="-33" cy="0" r="7" fill="var(--accent)" opacity="0.16" />
                       <text
+                        x="-33"
+                        y="0"
                         textAnchor="middle"
                         dominantBaseline="central"
-                        fontSize="9.5"
+                        fontSize="8.5"
+                        fontWeight="700"
+                        fill="var(--accent)"
+                      >
+                        {seqNum}
+                      </text>
+                      <text
+                        x="7"
+                        y="0"
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fontSize="9"
                         fontWeight="500"
                         fill="var(--text-secondary)"
                       >

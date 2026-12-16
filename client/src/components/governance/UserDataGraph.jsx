@@ -439,10 +439,12 @@ export default function UserDataGraph({ scopedData, allData, lineageHops = [] })
                   <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
                 </marker>
               </defs>
-              {edges.map((edge) => {
+              {edges.map((edge, edgeIdx) => {
                 const { path, midX, midY } = buildEdgePath(edge);
                 if (!path) return null;
                 const isHi = !activeFocusId || edge.from === activeFocusId || edge.to === activeFocusId;
+                const pulseDelay = `${(edgeIdx * 0.25).toFixed(2)}s`;
+                const seqNum = edgeIdx + 1;
                 return (
                   <g key={edge.id} style={{ opacity: isHi ? 1 : 0.2 }}>
                     <path
@@ -450,17 +452,44 @@ export default function UserDataGraph({ scopedData, allData, lineageHops = [] })
                       fill="none"
                       stroke={isHi && activeFocusId ? "var(--accent)" : "var(--text-muted)"}
                       strokeWidth={isHi && activeFocusId ? 2.2 : 1.4}
-                      strokeDasharray={pulseEnabled ? "6 4" : undefined}
+                      strokeDasharray={pulseEnabled ? "8 6" : undefined}
                       markerEnd={isHi && activeFocusId ? "url(#udg-arrow)" : "url(#udg-arrow-muted)"}
-                    />
+                    >
+                      {pulseEnabled && (
+                        <animate
+                          attributeName="stroke-dashoffset"
+                          from="28"
+                          to="0"
+                          dur="1.1s"
+                          repeatCount="indefinite"
+                        />
+                      )}
+                    </path>
                     {pulseEnabled && (
-                      <circle r="3.5" fill="var(--accent)">
-                        <animateMotion dur="2.4s" repeatCount="indefinite" path={path} />
-                      </circle>
+                      <>
+                        <circle r="6.5" fill="var(--accent)" opacity="0.25">
+                          <animateMotion dur="2.8s" begin={pulseDelay} repeatCount="indefinite" path={path} />
+                        </circle>
+                        <circle r="3.2" fill="var(--accent)">
+                          <animateMotion dur="2.8s" begin={pulseDelay} repeatCount="indefinite" path={path} />
+                        </circle>
+                      </>
                     )}
                     <g transform={`translate(${midX}, ${midY})`}>
-                      <rect x="-34" y="-9" width="68" height="18" rx="2" fill="var(--bg-surface)" stroke="var(--border-hairline)" />
-                      <text textAnchor="middle" dominantBaseline="central" fontSize="9.5" fontWeight="500" fill="var(--text-secondary)">
+                      <rect
+                        x="-42"
+                        y="-10"
+                        width="84"
+                        height="20"
+                        rx="3"
+                        fill="var(--bg-surface)"
+                        stroke={isHi && activeFocusId ? "var(--accent)" : "var(--border-hairline)"}
+                      />
+                      <circle cx="-31" cy="0" r="7" fill="var(--accent)" opacity="0.16" />
+                      <text x="-31" y="0" textAnchor="middle" dominantBaseline="central" fontSize="8.5" fontWeight="700" fill="var(--accent)">
+                        {seqNum}
+                      </text>
+                      <text x="7" y="0" textAnchor="middle" dominantBaseline="central" fontSize="9" fontWeight="500" fill="var(--text-secondary)">
                         {edge.label}
                       </text>
                     </g>
