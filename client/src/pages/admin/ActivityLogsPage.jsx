@@ -239,16 +239,16 @@ export default function ActivityLogsPage({ currentUser, onForceLogout }) {
                           </td>
                           <td className="py-3 px-4 text-right">
                             {s.is_active ? (
-                              <Button
-                                variant="danger"
-                                size="sm"
-                                className="!bg-rose-600 hover:!bg-rose-700 !text-white !border-rose-700 dark:!bg-rose-600 dark:hover:!bg-rose-500 dark:!text-white shadow-sm"
-                                loading={revokingId === s.session_id}
+                              <button
+                                type="button"
+                                disabled={revokingId === s.session_id}
                                 onClick={() => handleLogoutSession(s)}
+                                title={isCurrent ? "Logout Me" : "Logout User"}
+                                aria-label={isCurrent ? "Logout Me" : "Logout User"}
+                                className="inline-flex items-center justify-center w-7 h-7 rounded border border-hairline bg-surface text-ink-secondary hover:text-rose-700 hover:border-rose-300 hover:bg-rose-50 dark:hover:text-rose-300 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/10 transition-colors disabled:opacity-50"
                               >
-                                <LogOut className="w-3.5 h-3.5 text-white" />
-                                <span className="text-white font-semibold">{isCurrent ? "Logout Me" : "Logout User"}</span>
-                              </Button>
+                                <LogOut className="w-3.5 h-3.5" />
+                              </button>
                             ) : (
                               <span className="inline-flex items-center px-2 py-0.5 rounded text-[11.5px] font-medium bg-subtle text-ink-muted">
                                 Logged Out
