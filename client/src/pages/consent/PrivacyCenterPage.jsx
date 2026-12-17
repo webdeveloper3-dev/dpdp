@@ -804,7 +804,57 @@ export default function PrivacyCenterTab({ tenantId, client }) {
       {/* Drawer: Register / Edit Nominee */}
       <Drawer open={nomDrawerOpen} onClose={() => setNomDrawerOpen(false)} title={editingNomId ? `Edit Nominee (${editingNomId})` : "Register Section 14 Nominee"} subtitle="DPDP Act Section 14 • Right to Nominate">
         <form onSubmit={handleSaveNom} className="space-y-4">
-          <Input label="User / Data Principal ID *" required value={nomForm.principal} onChange={(e) => setNomForm({ ...nomForm, principal: e.target.value })} placeholder="e.g. STU_3 or STU_101" />
+          {(() => {
+            const knownPrincipals = Array.from(
+              allConsents
+                .reduce((map, rec) => {
+                  if (!rec.principalId) return map;
+                  const prev = map.get(rec.principalId);
+                  if (!prev || (!prev.guardian && rec.guardianPrincipalId)) {
+                    map.set(rec.principalId, {
+                      id: rec.principalId,
+                      isMinor: Boolean(rec.isMinor),
+                      guardian: rec.guardianPrincipalId || prev?.guardian || ""
+                    });
+                  }
+                  return map;
+                }, new Map())
+                .values()
+            );
+            return (
+              <>
+                <Select
+                  label="Select Existing Student / User (from Consents)"
+                  value={knownPrincipals.some((p) => p.id === nomForm.principal) ? nomForm.principal : ""}
+                  onChange={(e) => {
+                    const pickedId = e.target.value;
+                    if (!pickedId) return;
+                    const found = knownPrincipals.find((p) => p.id === pickedId);
+                    setNomForm((prev) => ({
+                      ...prev,
+                      principal: pickedId,
+                      name: found?.guardian ? found.guardian : prev.name,
+                      relation: found?.isMinor ? "Parent / Guardian" : prev.relation
+                    }));
+                  }}
+                >
+                  <option value="">-- Select Student / User (or type manually below) --</option>
+                  {knownPrincipals.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.id} {p.isMinor ? `(Minor${p.guardian ? ` • Guardian: ${p.guardian}` : ""})` : "(Adult)"}
+                    </option>
+                  ))}
+                </Select>
+                <Input
+                  label="User / Data Principal ID *"
+                  required
+                  value={nomForm.principal}
+                  onChange={(e) => setNomForm({ ...nomForm, principal: e.target.value })}
+                  placeholder="e.g. STU_3 or STU_101"
+                />
+              </>
+            );
+          })()}
           <Input label="Nominee / Guardian Full Name *" required value={nomForm.name} onChange={(e) => setNomForm({ ...nomForm, name: e.target.value })} placeholder="e.g. Mrs. Meera Fernandes" />
           <Select label="Relationship" value={nomForm.relation} onChange={(e) => setNomForm({ ...nomForm, relation: e.target.value })}>
             {nomForm.relation && !getMasterOptions("nomineeRelationships").some((o) => o.value === nomForm.relation) && (

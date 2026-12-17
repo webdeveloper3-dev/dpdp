@@ -21,6 +21,45 @@ export default function ConsentSimulatorTab({ tenantId, client }) {
   const [choices, setChoices] = useState({});
   const [receipt, setReceipt] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [nominees, setNominees] = useState([]);
+  const [knownStudents, setKnownStudents] = useState([]);
+
+  useEffect(() => {
+    const q = `tenant_id=${encodeURIComponent(tenantId)}`;
+    Promise.all([
+      fetch(`${API_BASE}/dpdp/ropa/third-party?${q}`).then((r) => r.json()).catch(() => ({})),
+      fetch(`${API_BASE}/dpdp/consent/list?${q}`).then((r) => r.json()).catch(() => ({}))
+    ]).then(([rNom, rList]) => {
+      if (rNom.success) setNominees(rNom.items || []);
+      if (rList.success) {
+        const seen = new Map();
+        (rList.records || []).forEach((rec) => {
+          if (rec.principalId && !seen.has(rec.principalId)) {
+            seen.set(rec.principalId, {
+              id: rec.principalId,
+              isMinor: Boolean(rec.isMinor),
+              guardian: rec.guardianPrincipalId || ""
+            });
+          }
+        });
+        setKnownStudents(Array.from(seen.values()));
+      }
+    });
+  }, [tenantId]);
+
+  const handleSelectPrincipal = (val) => {
+    setPrincipalId(val);
+    const clean = val.trim();
+    if (!clean) return;
+    const matchedNom = nominees.find((n) => String(n.supplied_by_principal || "").toLowerCase() === clean.toLowerCase());
+    const matchedConsent = knownStudents.find((s) => s.id.toLowerCase() === clean.toLowerCase());
+    if (matchedConsent?.isMinor) setIsMinor(true);
+    if (matchedNom?.nominee_name) {
+      setGuardianName(matchedNom.nominee_name);
+    } else if (matchedConsent?.guardian) {
+      setGuardianName(matchedConsent.guardian);
+    }
+  };
 
   useEffect(() => {
     setReceipt(null);
@@ -131,12 +170,29 @@ export default function ConsentSimulatorTab({ tenantId, client }) {
 
           {/* User ID + Minor Toggle */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
-            <Input
-              label="User / Student ID (Optional)"
-              value={principalId}
-              onChange={(e) => setPrincipalId(e.target.value)}
-              placeholder="e.g. STU_102"
-            />
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[12px] font-medium text-ink-secondary">User / Student ID (Optional)</label>
+                {knownStudents.length > 0 && (
+                  <select
+                    value={knownStudents.some((s) => s.id === principalId) ? principalId : ""}
+                    onChange={(e) => { if (e.target.value) handleSelectPrincipal(e.target.value); }}
+                    className="h-5 text-[11px] rounded bg-subtle border border-hairline px-1.5 text-ink-secondary focus:outline-none"
+                  >
+                    <option value="">Existing users...</option>
+                    {knownStudents.map((s) => (
+                      <option key={s.id} value={s.id}>{s.id}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <input
+                value={principalId}
+                onChange={(e) => handleSelectPrincipal(e.target.value)}
+                placeholder="e.g. STU_102"
+                className="w-full h-9 rounded-sm bg-canvas border border-hairline px-3 text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand"
+              />
+            </div>
             <label className="h-9 px-2.5 rounded-sm bg-canvas border border-hairline flex items-center justify-between gap-2 cursor-pointer hover:border-brand/50 transition-colors">
               <span className="text-[12px] font-medium text-ink-primary">Under 18? (Sec 9 VPC)</span>
               <input
@@ -149,16 +205,35 @@ export default function ConsentSimulatorTab({ tenantId, client }) {
           </div>
 
           {isMinor && (
-            <div className="p-2.5 rounded-sm bg-amber-500/5 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center gap-2">
-              <span className="text-[11px] font-semibold text-amber-800 whitespace-nowrap flex items-center gap-1">
-                <AlertTriangle className="w-3.5 h-3.5" /> Guardian (18+):
-              </span>
-              <input
-                value={guardianName}
-                onChange={(e) => setGuardianName(e.target.value)}
-                placeholder="Parent / Lawful Guardian Name or ID"
-                className="h-7 flex-1 rounded-sm bg-canvas border border-hairline px-2.5 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
-              />
+            <div className="p-2.5 rounded-sm bg-amber-500/5 border border-amber-500/30 space-y-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <span className="text-[11px] font-semibold text-amber-800 whitespace-nowrap flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5" /> Guardian (18+):
+                </span>
+                {nominees.length > 0 && (
+                  <select
+                    value={nominees.some((n) => n.nominee_name === guardianName) ? guardianName : ""}
+                    onChange={(e) => { if (e.target.value) setGuardianName(e.target.value); }}
+                    className="h-7 rounded-sm bg-canvas border border-hairline px-2 text-xs text-ink-primary focus:outline-none focus:border-brand"
+                  >
+                    <option value="">Pick registered Nominee / Guardian...</option>
+                    {nominees
+                      .filter((n) => !principalId.trim() || String(n.supplied_by_principal || "").toLowerCase() === principalId.trim().toLowerCase())
+                      .concat(nominees.filter((n) => principalId.trim() && String(n.supplied_by_principal || "").toLowerCase() !== principalId.trim().toLowerCase()))
+                      .map((n) => (
+                        <option key={n.third_party_id} value={n.nominee_name}>
+                          {n.nominee_name} ({n.relationship}) — {n.supplied_by_principal}
+                        </option>
+                      ))}
+                  </select>
+                )}
+                <input
+                  value={guardianName}
+                  onChange={(e) => setGuardianName(e.target.value)}
+                  placeholder="Parent / Lawful Guardian Name or ID"
+                  className="h-7 flex-1 rounded-sm bg-canvas border border-hairline px-2.5 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
+                />
+              </div>
             </div>
           )}
 
