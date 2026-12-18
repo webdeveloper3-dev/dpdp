@@ -58,6 +58,13 @@ const FORM_TAB_MAP = {
 installAuthFetchInterceptor();
 
 export default function App() {
+  if (typeof window !== "undefined" && window.location.pathname.startsWith("/embed/consent")) {
+    return <EmbedConsentPage />;
+  }
+  return <PortalApp />;
+}
+
+function PortalApp() {
   const initialRoute = parseRouteFromLocation();
   const [authUser, setAuthUser] = useState(() => getStoredUser());
   const [backendStatus, setBackendStatus] = useState("CHECKING");
@@ -287,10 +294,6 @@ export default function App() {
     ...SUBPAGE_SEARCH_ITEMS,
     ...liveSearchItems
   ];
-
-  if (typeof window !== "undefined" && window.location.pathname.startsWith("/embed/consent")) {
-    return <EmbedConsentPage />;
-  }
 
   if (!authUser) {
     return (
