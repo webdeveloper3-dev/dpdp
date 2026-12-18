@@ -918,22 +918,19 @@ export default function PrivacyCenterTab({ tenantId, client }) {
           })()}
           <Input label="Nominee / Guardian Full Name *" required value={nomForm.name} onChange={(e) => setNomForm({ ...nomForm, name: e.target.value })} placeholder="e.g. Mrs. Meera Fernandes" />
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="block text-[12px] font-medium text-ink-secondary">Relationship</label>
-              <button
-                type="button"
-                onClick={() => {
-                  setAddingRel((v) => !v);
-                  setNewRelText("");
-                }}
-                className="text-[11.5px] font-medium text-brand hover:underline"
-              >
-                {addingRel ? "Cancel" : "+ Add Relationship"}
-              </button>
-            </div>
             <Select
-              value={nomForm.relation}
-              onChange={(e) => setNomForm({ ...nomForm, relation: e.target.value })}
+              label="Relationship"
+              value={addingRel ? "__ADD_NEW__" : nomForm.relation}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "__ADD_NEW__") {
+                  setAddingRel(true);
+                  setNewRelText("");
+                } else {
+                  setAddingRel(false);
+                  setNomForm({ ...nomForm, relation: v });
+                }
+              }}
             >
               {nomForm.relation && !getMasterOptions("relationships").some((o) => o.value === nomForm.relation) && (
                 <option value={nomForm.relation}>{nomForm.relation}</option>
@@ -941,13 +938,15 @@ export default function PrivacyCenterTab({ tenantId, client }) {
               {getMasterOptions("relationships").map((opt) => (
                 <option key={`${opt.value}-${relVersion}`} value={opt.value}>{opt.label}</option>
               ))}
+              <option value="__ADD_NEW__">+ Add New Relationship...</option>
             </Select>
             {addingRel && (
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex items-center gap-2">
                 <Input
+                  autoFocus
                   value={newRelText}
                   onChange={(e) => setNewRelText(e.target.value)}
-                  placeholder="e.g. Uncle, Aunt, Legal Guardian"
+                  placeholder="Enter new relationship (e.g. Uncle, Aunt)"
                   className="flex-1"
                 />
                 <Button
@@ -965,6 +964,17 @@ export default function PrivacyCenterTab({ tenantId, client }) {
                   }}
                 >
                   Add
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setAddingRel(false);
+                    setNewRelText("");
+                  }}
+                >
+                  Cancel
                 </Button>
               </div>
             )}
