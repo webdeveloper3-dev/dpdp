@@ -248,18 +248,18 @@ export default function EmbedConsentPage() {
           )}
 
           {/* PART A */}
-          <div className="border border-slate-200 rounded-lg overflow-hidden">
+          <div>
             <button
               type="button"
               onClick={() => setShowFullPartA((v) => !v)}
-              className="w-full px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-left"
+              className="w-full pb-2 border-b border-slate-300 flex items-center justify-between text-left"
             >
               <span className="text-sm font-bold text-[#1B365D]">{partA.title || "Part A – Privacy Notice"}</span>
               {showFullPartA ? <ChevronUp className="w-4 h-4 text-slate-500" /> : <ChevronDown className="w-4 h-4 text-slate-500" />}
             </button>
 
             {showFullPartA && (
-              <div className="p-4 space-y-4 text-xs text-slate-700 leading-relaxed">
+              <div className="pt-4 space-y-4 text-xs text-slate-700 leading-relaxed">
                 <div>
                   <h3 className="font-bold text-slate-900 mb-1">1. Who we are</h3>
                   <p>
@@ -381,7 +381,7 @@ export default function EmbedConsentPage() {
               </div>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-2">
+            <div className="pt-2 border-t border-slate-200 text-xs space-y-2">
               <div className="font-semibold text-slate-800">Step 2 – Identity &amp; Adult Verification</div>
               <div className="flex flex-wrap gap-4">
                 {["DigiLocker", "Government Photo ID (Masked Aadhaar / PAN / Passport)"].map((m) => (
@@ -393,10 +393,10 @@ export default function EmbedConsentPage() {
               </div>
             </div>
 
-            <div className="space-y-3 text-xs">
+            <div className="space-y-3 pt-2 border-t border-slate-200 text-xs">
               <div className="font-bold text-slate-900">Step 3 – Declarations &amp; Unbundled Consent</div>
 
-              <div className="space-y-2 bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+              <div className="space-y-2">
                 <div className="font-semibold text-slate-700">Required to proceed</div>
                 <label className="flex items-start gap-2 cursor-pointer">
                   <input type="checkbox" checked={declRead} onChange={(e) => setDeclRead(e.target.checked)} className="mt-0.5" />
@@ -422,7 +422,7 @@ export default function EmbedConsentPage() {
               </div>
 
               {optItems.length > 0 && (
-                <div className="space-y-2 bg-white border border-slate-200 rounded-lg p-3.5">
+                <div className="space-y-2 pt-2 border-t border-slate-100">
                   <div className="font-semibold text-slate-700">Optional – tick only if you agree</div>
                   {optItems.map((p) => (
                     <label key={p.purposeId} className="flex items-start gap-2 cursor-pointer">
