@@ -57,6 +57,24 @@ class NoticeController {
       next(err);
     }
   }
+
+  async getFull(req, res, next) {
+    try {
+      const tenantId = req.query.tenant_id || req.headers["x-tenant-id"] || "ST_PETER_SCHOOL";
+      const data = await noticeService.getFullNotice(tenantId, {
+        entityId: req.query.entity_id || "ALL",
+        companyId: req.query.company_id || "ALL",
+        lang: req.query.lang || "en",
+        version: req.query.version || "v1.0",
+        effectiveDate: req.query.effective_date,
+        portalUrl: req.query.portal_url,
+        serviceCycle: req.query.service_cycle
+      });
+      return res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 module.exports = new NoticeController();

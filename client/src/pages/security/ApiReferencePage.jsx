@@ -17,6 +17,24 @@ const API_GROUPS = [
     endpoints: [
       {
         method: "GET",
+        path: "/api/dpdp/notice/full",
+        auth: "Public / App SDK",
+        desc: "Get COMPLETE Part A (Sections 1–11, data table, processors, retention, rights, safeguards) + Part B (Consent Form Steps 1–4) as dynamic JSON.",
+        query: "?tenant_id=ST_PETER_SCHOOL&lang=en",
+        testable: true,
+        responseExample: {
+          success: true,
+          data: {
+            title: "St. Peter Educational Trust – DPDP Notice and Consent",
+            version: "v1.0",
+            hasMinors: true,
+            partA: { sec1WhoWeAre: "...", sec3DataCollected: ["..."], sec5SharedWith: ["..."], sec6Retention: ["..."], sec10Safeguards: "..." },
+            partB: { step1AboutUser: ["..."], step3Declarations: { required: ["..."], optional: ["..."] } }
+          }
+        }
+      },
+      {
+        method: "GET",
         path: "/api/dpdp/notice/active",
         auth: "Public / App SDK",
         desc: "Fetch active Section 5 Privacy Notice & unbundled purposes before showing login, admission, or checkout.",
