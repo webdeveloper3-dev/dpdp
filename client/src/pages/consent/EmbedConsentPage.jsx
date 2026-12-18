@@ -211,8 +211,8 @@ export default function EmbedConsentPage() {
   const optItems = partB.step3Declarations?.optional || [];
 
   return (
-    <div className="min-h-screen w-full bg-white text-slate-900">
-      <div className="w-full bg-white overflow-hidden">
+    <div className="min-h-screen w-full bg-slate-100 py-6 px-3 sm:px-6 text-slate-900">
+      <div className="max-w-[794px] mx-auto bg-white border border-slate-300 shadow-sm overflow-hidden">
         {/* Top Bar */}
         <div className="bg-[#1B365D] px-6 py-4 flex flex-wrap items-center justify-between gap-3" style={{ backgroundColor: "#1B365D", color: "#FFFFFF" }}>
           <div className="flex items-center gap-2.5">
@@ -240,7 +240,7 @@ export default function EmbedConsentPage() {
           </div>
         </div>
 
-        <div className="p-5 sm:p-8 max-w-6xl mx-auto space-y-6">
+        <div className="p-6 sm:p-10 space-y-6">
           {error && (
             <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700">
               {error}
