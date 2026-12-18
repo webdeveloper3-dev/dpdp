@@ -44,6 +44,18 @@ export default function PrivacyCenterTab({ tenantId, client }) {
   const [nomForm, setNomForm] = useState({ principal: defaultUser, name: "", relation: "Parent / Guardian", phone: "" });
   const [nomUserOpen, setNomUserOpen] = useState(false);
   const [nomUserSearch, setNomUserSearch] = useState("");
+  const nomUserDropRef = useRef(null);
+
+  useEffect(() => {
+    if (!nomUserOpen) return;
+    const handleClickOutside = (e) => {
+      if (nomUserDropRef.current && !nomUserDropRef.current.contains(e.target)) {
+        setNomUserOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [nomUserOpen]);
 
   const loadAll = async (targetUser = user, selectNewId = null) => {
     try {
@@ -834,7 +846,7 @@ export default function PrivacyCenterTab({ tenantId, client }) {
             );
             const selectedLabel = seen.get(nomForm.principal) || nomForm.principal || "Select student / user...";
             return (
-              <div className="space-y-1.5 relative">
+              <div ref={nomUserDropRef} className="space-y-1.5 relative">
                 <label className="block text-[12px] font-medium text-ink-secondary">
                   User / Data Principal ID *
                 </label>
