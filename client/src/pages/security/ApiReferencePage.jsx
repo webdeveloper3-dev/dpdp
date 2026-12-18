@@ -242,13 +242,56 @@ export default function ApiReferencePage({ tenantId }) {
         icon={Server}
         badge={`${totalApis} Integration APIs`}
         title="Consent & App Integration APIs"
-        description="REST APIs for third-party apps (like SchoolAid) to fetch notices, accept/withdraw consent, verify receipts, and submit DSR/grievances."
+        description="REST APIs & Embeddable Consent Page for third-party apps (like SchoolAid) to show Part A + Part B UI with zero UI code, or fetch JSON."
         action={
           <Badge variant="neutral" className="font-mono">
             Base: {API_BASE}
           </Badge>
         }
       />
+
+      {/* Zero-UI-Code Embeddable Widget Card */}
+      {(() => {
+        const origin = typeof window !== "undefined" ? window.location.origin : "";
+        const embedUrl = `${origin}/embed/consent?tenant_id=${activeTenant}&lang=en`;
+        const iframeSnippet = `<iframe\n  src="${embedUrl}&principal_id=STU_102"\n  style="width:100%; height:780px; border:0; border-radius:12px;"\n></iframe>`;
+        return (
+          <div className="bg-surface border border-brand/35 rounded-xl p-4 shadow-soft space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[13.5px] font-semibold text-ink-primary">Hosted Consent Form (Zero UI Code — iframe / WebView)</span>
+                  <Badge variant="success">Ready to Embed</Badge>
+                </div>
+                <p className="text-[12px] text-ink-muted">
+                  Embed or open this URL directly in SchoolAid web/mobile app to render the exact Part A Notice + Part B Consent Form without writing UI code.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={embedUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-hairline bg-canvas hover:bg-hover text-[11.5px] font-medium text-ink-primary"
+                >
+                  Open Preview ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={() => handleCopy("embed-iframe", iframeSnippet, "iframe embed code")}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-brand hover:bg-brand-hover text-white text-[11.5px] font-medium"
+                >
+                  {copiedKey === "embed-iframe" ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                  <span>{copiedKey === "embed-iframe" ? "Copied" : "Copy iframe"}</span>
+                </button>
+              </div>
+            </div>
+            <pre className="p-2.5 rounded bg-canvas border border-hairline text-[11.5px] font-mono text-ink-secondary overflow-x-auto">
+              {iframeSnippet}
+            </pre>
+          </div>
+        );
+      })()}
 
       {/* Filter Bar */}
       <div className="bg-surface border border-hairline rounded-xl p-4 shadow-soft flex flex-wrap items-center justify-between gap-3">

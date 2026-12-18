@@ -31,6 +31,7 @@ import NoticesPage from "./pages/consent/NoticesPage";
 import ConsentSimulatorPage from "./pages/consent/ConsentSimulatorPage";
 import PrivacyCenterPage from "./pages/consent/PrivacyCenterPage";
 import DsrGrievancesPage from "./pages/consent/DsrGrievancesPage";
+import EmbedConsentPage from "./pages/consent/EmbedConsentPage";
 
 // Security & SDK Pages
 import CryptoSandboxPage from "./pages/security/CryptoSandboxPage";
@@ -286,6 +287,10 @@ export default function App() {
     ...SUBPAGE_SEARCH_ITEMS,
     ...liveSearchItems
   ];
+
+  if (typeof window !== "undefined" && window.location.pathname.startsWith("/embed/consent")) {
+    return <EmbedConsentPage />;
+  }
 
   if (!authUser) {
     return (
