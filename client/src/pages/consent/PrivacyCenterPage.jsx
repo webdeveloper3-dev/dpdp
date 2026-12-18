@@ -805,54 +805,48 @@ export default function PrivacyCenterTab({ tenantId, client }) {
       <Drawer open={nomDrawerOpen} onClose={() => setNomDrawerOpen(false)} title={editingNomId ? `Edit Nominee (${editingNomId})` : "Register Section 14 Nominee"} subtitle="DPDP Act Section 14 • Right to Nominate">
         <form onSubmit={handleSaveNom} className="space-y-4">
           {(() => {
-            const knownPrincipals = Array.from(
-              allConsents
-                .reduce((map, rec) => {
-                  if (!rec.principalId) return map;
-                  const prev = map.get(rec.principalId);
-                  if (!prev || (!prev.guardian && rec.guardianPrincipalId)) {
-                    map.set(rec.principalId, {
-                      id: rec.principalId,
-                      isMinor: Boolean(rec.isMinor),
-                      guardian: rec.guardianPrincipalId || prev?.guardian || ""
-                    });
-                  }
-                  return map;
-                }, new Map())
-                .values()
-            );
+            const seen = new Map();
+            allConsents.forEach((c) => {
+              if (c.principalId && !seen.has(c.principalId)) {
+                seen.set(
+                  c.principalId,
+                  c.isMinor
+                    ? `${c.principalId} (Minor <18${c.parentGuardianId ? ` • Guardian: ${c.parentGuardianId}` : ""})`
+                    : `${c.principalId} (Adult)`
+                );
+              }
+            });
+            nominees.forEach((n) => {
+              if (n.supplied_by_principal_id && !seen.has(n.supplied_by_principal_id)) {
+                seen.set(n.supplied_by_principal_id, n.supplied_by_principal_id);
+              }
+            });
+            const userOptions = Array.from(seen.entries());
+            const isKnown = userOptions.some(([id]) => id === nomForm.principal);
             return (
-              <>
+              <div className="space-y-2">
                 <Select
-                  label="Select Existing Student / User (from Consents)"
-                  value={knownPrincipals.some((p) => p.id === nomForm.principal) ? nomForm.principal : ""}
+                  label="User / Data Principal ID *"
+                  value={isKnown ? nomForm.principal : "__CUSTOM__"}
                   onChange={(e) => {
-                    const pickedId = e.target.value;
-                    if (!pickedId) return;
-                    const found = knownPrincipals.find((p) => p.id === pickedId);
-                    setNomForm((prev) => ({
-                      ...prev,
-                      principal: pickedId,
-                      name: found?.guardian ? found.guardian : prev.name,
-                      relation: found?.isMinor ? "Parent / Guardian" : prev.relation
-                    }));
+                    const v = e.target.value;
+                    setNomForm({ ...nomForm, principal: v === "__CUSTOM__" ? "" : v });
                   }}
                 >
-                  <option value="">-- Select Student / User (or type manually below) --</option>
-                  {knownPrincipals.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.id} {p.isMinor ? `(Minor${p.guardian ? ` • Guardian: ${p.guardian}` : ""})` : "(Adult)"}
-                    </option>
+                  {userOptions.map(([id, lbl]) => (
+                    <option key={id} value={id}>{lbl}</option>
                   ))}
+                  <option value="__CUSTOM__">+ Enter Custom User / Principal ID...</option>
                 </Select>
-                <Input
-                  label="User / Data Principal ID *"
-                  required
-                  value={nomForm.principal}
-                  onChange={(e) => setNomForm({ ...nomForm, principal: e.target.value })}
-                  placeholder="e.g. STU_3 or STU_101"
-                />
-              </>
+                {!isKnown && (
+                  <Input
+                    required
+                    value={nomForm.principal}
+                    onChange={(e) => setNomForm({ ...nomForm, principal: e.target.value })}
+                    placeholder="Type User / Student ID (e.g. STU_102)"
+                  />
+                )}
+              </div>
             );
           })()}
           <Input label="Nominee / Guardian Full Name *" required value={nomForm.name} onChange={(e) => setNomForm({ ...nomForm, name: e.target.value })} placeholder="e.g. Mrs. Meera Fernandes" />
