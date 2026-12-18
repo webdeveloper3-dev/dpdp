@@ -54,6 +54,7 @@ export function parseRouteFromLocation() {
   let dataSubTab = "02";
   let colSubTab = "05";
   let rulesSubTab = "08";
+  let privacySubTab = "all";
   let parsedOrgLevel = orgLevel || "entity";
 
   if (pathname.startsWith("/admin/users")) {
@@ -90,6 +91,10 @@ export function parseRouteFromLocation() {
     activeTab = "consent";
   } else if (pathname.startsWith("/consent/privacy-center")) {
     activeTab = "privacy";
+    const seg = pathname.split("/")[3];
+    if (["all", "lookup", "nominees", "verify"].includes(seg)) {
+      privacySubTab = seg;
+    }
   } else if (pathname.startsWith("/consent/dsr")) {
     activeTab = "dsr";
   } else if (pathname.startsWith("/security/crypto")) {
@@ -105,6 +110,7 @@ export function parseRouteFromLocation() {
     dataSubTab,
     colSubTab,
     rulesSubTab,
+    privacySubTab,
     scopeEntity,
     scopeCompany,
     orgLevel: parsedOrgLevel,
@@ -120,6 +126,7 @@ export function buildUrlFromState({
   dataSubTab,
   colSubTab,
   rulesSubTab,
+  privacySubTab,
   scopeEntity,
   scopeCompany,
   orgLevel,
@@ -151,6 +158,8 @@ export function buildUrlFromState({
     path = `/rules-safeguards/${RULES_SUB_TO_SLUG[rulesSubTab] || "retention"}`;
     if (scopeEntity && scopeEntity !== "ALL") params.set("ent", scopeEntity);
     if (scopeCompany && scopeCompany !== "ALL") params.set("cmp", scopeCompany);
+  } else if (activeTab === "privacy") {
+    path = `/consent/privacy-center/${privacySubTab || "all"}`;
   }
 
   const qs = params.toString();

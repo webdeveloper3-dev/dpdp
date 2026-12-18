@@ -21,11 +21,16 @@ const statusBadgeVariant = (st) => {
   return "success";
 };
 
-export default function PrivacyCenterTab({ tenantId, client }) {
+export default function PrivacyCenterTab({ tenantId, client, subTab: controlledSubTab, setSubTab: onSubTabChange }) {
   const { addToast } = useToast();
   const confirmAction = useConfirm();
   const defaultUser = tenantId === "ST_PETER_SCHOOL" ? "STU_101" : "EMP_1001";
-  const [subTab, setSubTab] = useState("all"); // all | lookup | nominees | verify
+  const [internalSubTab, setInternalSubTab] = useState("all"); // all | lookup | nominees | verify
+  const subTab = controlledSubTab || internalSubTab;
+  const setSubTab = (next) => {
+    setInternalSubTab(next);
+    onSubTabChange?.(next);
+  };
   const [allConsents, setAllConsents] = useState([]);
   const [consentSearch, setConsentSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");

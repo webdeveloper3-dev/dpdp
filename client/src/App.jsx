@@ -82,6 +82,7 @@ export default function App() {
   const [dataSubTab, setDataSubTab] = useState(initialRoute.dataSubTab);
   const [colSubTab, setColSubTab] = useState(initialRoute.colSubTab);
   const [rulesSubTab, setRulesSubTab] = useState(initialRoute.rulesSubTab);
+  const [privacySubTab, setPrivacySubTab] = useState(initialRoute.privacySubTab);
   const [scopeEntity, setScopeEntity] = useState(initialRoute.scopeEntity);
   const [scopeCompany, setScopeCompany] = useState(initialRoute.scopeCompany);
   const [orgRouteState, setOrgRouteState] = useState({
@@ -214,6 +215,7 @@ export default function App() {
       dataSubTab,
       colSubTab,
       rulesSubTab,
+      privacySubTab,
       scopeEntity,
       scopeCompany,
       ...orgRouteState
@@ -222,7 +224,7 @@ export default function App() {
     if (currentUrl !== nextUrl) {
       window.history.pushState(null, "", nextUrl);
     }
-  }, [activeTab, dataSubTab, colSubTab, rulesSubTab, scopeEntity, scopeCompany, orgRouteState]);
+  }, [activeTab, dataSubTab, colSubTab, rulesSubTab, privacySubTab, scopeEntity, scopeCompany, orgRouteState]);
 
   // Support browser Back/Forward navigation
   useEffect(() => {
@@ -232,6 +234,7 @@ export default function App() {
       setDataSubTab(r.dataSubTab);
       setColSubTab(r.colSubTab);
       setRulesSubTab(r.rulesSubTab);
+      setPrivacySubTab(r.privacySubTab);
       setScopeEntity(r.scopeEntity);
       setScopeCompany(r.scopeCompany);
       setOrgRouteState({
@@ -421,7 +424,14 @@ export default function App() {
               <NoticesPage tenantId={selectedTenant} client={currentClient} currentUser={authUser} />
             )}
             {activeTab === "consent" && <ConsentSimulatorPage tenantId={selectedTenant} client={currentClient} />}
-            {activeTab === "privacy" && <PrivacyCenterPage tenantId={selectedTenant} client={currentClient} />}
+            {activeTab === "privacy" && (
+              <PrivacyCenterPage
+                tenantId={selectedTenant}
+                client={currentClient}
+                subTab={privacySubTab}
+                setSubTab={setPrivacySubTab}
+              />
+            )}
             {activeTab === "dsr" && <DsrGrievancesPage tenantId={selectedTenant} client={currentClient} />}
             {activeTab === "crypto" && <CryptoSandboxPage tenantId={selectedTenant} client={currentClient} />}
             {activeTab === "breach" && <BreachTriagePage tenantId={selectedTenant} client={currentClient} />}
