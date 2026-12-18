@@ -11,7 +11,7 @@ import Select from "../../components/ui/Select";
 import Badge from "../../components/ui/Badge";
 import EmptyState from "../../components/ui/EmptyState";
 import PageHeader from "../../components/ui/PageHeader";
-import { Plus, Search, Pencil, Trash2, UserCheck, Users, Eye, FileCheck2, Download, Printer, ShieldCheck, CheckCircle2, XCircle } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, UserCheck, Users, Eye, FileCheck2, Download, Printer, ShieldCheck, CheckCircle2, XCircle, ChevronDown } from "lucide-react";
 
 const cleanDesc = (raw = "") => String(raw).replace(/\s*\[.*?\]\s*/g, "").trim();
 
@@ -42,8 +42,8 @@ export default function PrivacyCenterTab({ tenantId, client }) {
   const [nomDrawerOpen, setNomDrawerOpen] = useState(false);
   const [editingNomId, setEditingNomId] = useState(null);
   const [nomForm, setNomForm] = useState({ principal: defaultUser, name: "", relation: "Parent / Guardian", phone: "" });
-  const [principalSearch, setPrincipalSearch] = useState("");
-  const [principalDropdownOpen, setPrincipalDropdownOpen] = useState(false);
+  const [nomUserOpen, setNomUserOpen] = useState(false);
+  const [nomUserSearch, setNomUserSearch] = useState("");
 
   const loadAll = async (targetUser = user, selectNewId = null) => {
     try {
@@ -799,7 +799,16 @@ export default function PrivacyCenterTab({ tenantId, client }) {
       </Drawer>
 
       {/* Drawer: Register / Edit Nominee */}
-      <Drawer open={nomDrawerOpen} onClose={() => setNomDrawerOpen(false)} title={editingNomId ? `Edit Nominee (${editingNomId})` : "Register Section 14 Nominee"} subtitle="DPDP Act Section 14 • Right to Nominate">
+      <Drawer
+        open={nomDrawerOpen}
+        onClose={() => {
+          setNomDrawerOpen(false);
+          setNomUserOpen(false);
+          setNomUserSearch("");
+        }}
+        title={editingNomId ? `Edit Nominee (${editingNomId})` : "Register Section 14 Nominee"}
+        subtitle="DPDP Act Section 14 • Right to Nominate"
+      >
         <form onSubmit={handleSaveNom} className="space-y-4">
           {(() => {
             const seen = new Map();
@@ -819,63 +828,74 @@ export default function PrivacyCenterTab({ tenantId, client }) {
               }
             });
             const userOptions = Array.from(seen.entries());
-            const q = principalSearch.trim().toLowerCase();
-            const filteredOptions = userOptions.filter(
+            const q = nomUserSearch.trim().toLowerCase();
+            const filteredUsers = userOptions.filter(
               ([id, lbl]) => !q || id.toLowerCase().includes(q) || lbl.toLowerCase().includes(q)
             );
-            const selectedLabel = seen.get(nomForm.principal) || nomForm.principal || "";
+            const selectedLabel = seen.get(nomForm.principal) || nomForm.principal || "Select student / user...";
             return (
               <div className="space-y-1.5 relative">
                 <label className="block text-[12px] font-medium text-ink-secondary">
                   User / Data Principal ID *
                 </label>
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    required
-                    value={principalDropdownOpen ? principalSearch : selectedLabel}
-                    onFocus={() => {
-                      setPrincipalSearch("");
-                      setPrincipalDropdownOpen(true);
-                    }}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setPrincipalSearch(val);
-                      setNomForm({ ...nomForm, principal: val });
-                      setPrincipalDropdownOpen(true);
-                    }}
-                    onBlur={() => setTimeout(() => setPrincipalDropdownOpen(false), 160)}
-                    placeholder="Search or select User ID (e.g. STU_101, USER_9605)..."
-                    className="w-full h-9 pl-8 pr-3 rounded-sm bg-surface border border-hairline text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand"
-                  />
-                </div>
-                {principalDropdownOpen && (
-                  <div className="absolute left-0 right-0 z-30 mt-1 max-h-48 overflow-y-auto rounded-sm bg-surface border border-hairline shadow-elevated divide-y divide-hairline">
-                    {filteredOptions.length === 0 ? (
-                      <div className="px-3 py-2 text-[12px] text-ink-muted">
-                        No matching user — typing &quot;{principalSearch || "..."}&quot; will use it as custom ID.
+                <button
+                  type="button"
+                  onClick={() => setNomUserOpen((v) => !v)}
+                  className="w-full h-9 px-3 rounded bg-canvas border border-hairline text-left text-[13px] text-ink-primary flex items-center justify-between gap-2 hover:border-brand/60 focus:outline-none focus:ring-2 focus:ring-brand/25"
+                >
+                  <span className="truncate">{selectedLabel}</span>
+                  <ChevronDown className="w-4 h-4 text-ink-muted flex-shrink-0" />
+                </button>
+
+                {nomUserOpen && (
+                  <div className="absolute left-0 right-0 top-[62px] z-30 bg-surface border border-hairline rounded-lg shadow-elevated overflow-hidden">
+                    <div className="p-2 border-b border-hairline bg-canvas/60">
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          autoFocus
+                          value={nomUserSearch}
+                          onChange={(e) => setNomUserSearch(e.target.value)}
+                          placeholder="Search student ID or guardian..."
+                          className="w-full h-8 pl-8 pr-2.5 rounded bg-surface border border-hairline text-[12.5px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/25"
+                        />
                       </div>
-                    ) : (
-                      filteredOptions.map(([id, lbl]) => (
+                    </div>
+                    <div className="max-h-48 overflow-y-auto divide-y divide-hairline/50">
+                      {filteredUsers.map(([id, lbl]) => (
                         <button
                           key={id}
                           type="button"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
+                          onClick={() => {
                             setNomForm({ ...nomForm, principal: id });
-                            setPrincipalSearch("");
-                            setPrincipalDropdownOpen(false);
+                            setNomUserOpen(false);
+                            setNomUserSearch("");
                           }}
-                          className={`w-full text-left px-3 py-2 text-[12.5px] hover:bg-hover transition-colors flex items-center justify-between gap-2 ${
+                          className={`w-full px-3 py-2 text-left text-[12.5px] hover:bg-hover transition-colors flex items-center justify-between ${
                             nomForm.principal === id ? "bg-brand/10 text-brand font-medium" : "text-ink-primary"
                           }`}
                         >
                           <span className="truncate">{lbl}</span>
-                          {nomForm.principal === id && <span className="text-[10.5px] font-mono">Selected</span>}
                         </button>
-                      ))
-                    )}
+                      ))}
+                      {filteredUsers.length === 0 && !q && (
+                        <div className="px-3 py-2.5 text-[12px] text-ink-muted">No users found in Consent records.</div>
+                      )}
+                      {q && !userOptions.some(([id]) => id.toLowerCase() === q) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNomForm({ ...nomForm, principal: nomUserSearch.trim() });
+                            setNomUserOpen(false);
+                            setNomUserSearch("");
+                          }}
+                          className="w-full px-3 py-2 text-left text-[12.5px] text-brand font-medium hover:bg-brand/10 transition-colors"
+                        >
+                          + Use &ldquo;{nomUserSearch.trim()}&rdquo; as User ID
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
