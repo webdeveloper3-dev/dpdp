@@ -127,6 +127,9 @@ export const DEFAULT_MASTERS = {
     { value: "Spouse", label: "Spouse" },
     { value: "Child / Legal Heir", label: "Child / Legal Heir" },
     { value: "Parent / Guardian", label: "Parent / Guardian" },
+    { value: "Grandparent", label: "Grandparent" },
+    { value: "Sibling", label: "Sibling" },
+    { value: "Authorized Pickup Person", label: "Authorized Pickup Person" },
     { value: "Emergency Contact", label: "Emergency Contact" }
   ],
   controlTypes: [
@@ -161,6 +164,18 @@ export function saveMasterCategory(key, items, scopeOverride) {
   all[key] = items;
   localStorage.setItem(getActiveScopeKey(scopeOverride), JSON.stringify(all));
   return all;
+}
+
+export function addMasterOption(key, value, label = value, scopeOverride) {
+  const cleanVal = String(value || "").trim();
+  if (!cleanVal) return getMasterOptions(key, scopeOverride);
+  const current = getMasterOptions(key, scopeOverride);
+  if (current.some((o) => String(o.value).toLowerCase() === cleanVal.toLowerCase())) {
+    return current;
+  }
+  const next = [...current, { value: cleanVal, label: String(label || cleanVal).trim() }];
+  saveMasterCategory(key, next, scopeOverride);
+  return next;
 }
 
 export function resetAllMasters(scopeOverride) {

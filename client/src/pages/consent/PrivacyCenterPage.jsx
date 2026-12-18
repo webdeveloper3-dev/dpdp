@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { API_BASE } from "../../config";
 import { nextId } from "../../utils/id";
-import { getMasterOptions } from "../../utils/masterStore";
+import { getMasterOptions, addMasterOption } from "../../utils/masterStore";
 import { useToast } from "../../components/ui/Toast";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
 import Drawer from "../../components/ui/Drawer";
@@ -44,6 +44,9 @@ export default function PrivacyCenterTab({ tenantId, client }) {
   const [nomForm, setNomForm] = useState({ principal: defaultUser, name: "", relation: "Parent / Guardian", phone: "" });
   const [nomUserOpen, setNomUserOpen] = useState(false);
   const [nomUserSearch, setNomUserSearch] = useState("");
+  const [addingRel, setAddingRel] = useState(false);
+  const [newRelText, setNewRelText] = useState("");
+  const [relVersion, setRelVersion] = useState(0);
   const nomUserDropRef = useRef(null);
 
   useEffect(() => {
@@ -914,14 +917,58 @@ export default function PrivacyCenterTab({ tenantId, client }) {
             );
           })()}
           <Input label="Nominee / Guardian Full Name *" required value={nomForm.name} onChange={(e) => setNomForm({ ...nomForm, name: e.target.value })} placeholder="e.g. Mrs. Meera Fernandes" />
-          <Select label="Relationship" value={nomForm.relation} onChange={(e) => setNomForm({ ...nomForm, relation: e.target.value })}>
-            {nomForm.relation && !getMasterOptions("nomineeRelationships").some((o) => o.value === nomForm.relation) && (
-              <option value={nomForm.relation}>{nomForm.relation}</option>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="block text-[12px] font-medium text-ink-secondary">Relationship</label>
+              <button
+                type="button"
+                onClick={() => {
+                  setAddingRel((v) => !v);
+                  setNewRelText("");
+                }}
+                className="text-[11.5px] font-medium text-brand hover:underline"
+              >
+                {addingRel ? "Cancel" : "+ Add Relationship"}
+              </button>
+            </div>
+            <Select
+              value={nomForm.relation}
+              onChange={(e) => setNomForm({ ...nomForm, relation: e.target.value })}
+            >
+              {nomForm.relation && !getMasterOptions("relationships").some((o) => o.value === nomForm.relation) && (
+                <option value={nomForm.relation}>{nomForm.relation}</option>
+              )}
+              {getMasterOptions("relationships").map((opt) => (
+                <option key={`${opt.value}-${relVersion}`} value={opt.value}>{opt.label}</option>
+              ))}
+            </Select>
+            {addingRel && (
+              <div className="flex items-center gap-2 pt-1">
+                <Input
+                  value={newRelText}
+                  onChange={(e) => setNewRelText(e.target.value)}
+                  placeholder="e.g. Uncle, Aunt, Legal Guardian"
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    const clean = newRelText.trim();
+                    if (!clean) return;
+                    addMasterOption("relationships", clean, clean);
+                    setNomForm({ ...nomForm, relation: clean });
+                    setRelVersion((v) => v + 1);
+                    setNewRelText("");
+                    setAddingRel(false);
+                    addToast(`Added "${clean}" to Relationship master`, "success");
+                  }}
+                >
+                  Add
+                </Button>
+              </div>
             )}
-            {getMasterOptions("nomineeRelationships").map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </Select>
+          </div>
           <Input label="Contact Phone *" required value={nomForm.phone} onChange={(e) => setNomForm({ ...nomForm, phone: e.target.value })} placeholder="+91 98211 33221" />
           <div className="pt-4 border-t border-hairline flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setNomDrawerOpen(false)}>Cancel</Button>
