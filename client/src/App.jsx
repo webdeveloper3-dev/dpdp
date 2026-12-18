@@ -36,6 +36,7 @@ import DsrGrievancesPage from "./pages/consent/DsrGrievancesPage";
 import CryptoSandboxPage from "./pages/security/CryptoSandboxPage";
 import BreachTriagePage from "./pages/security/BreachTriagePage";
 import SdkIntegrationPage from "./pages/security/SdkIntegrationPage";
+import ApiReferencePage from "./pages/security/ApiReferencePage";
 
 const FORM_TAB_MAP = {
   "01": { tab: "gov-org" },
@@ -465,6 +466,7 @@ export default function App() {
             {activeTab === "crypto" && <CryptoSandboxPage tenantId={selectedTenant} client={currentClient} />}
             {activeTab === "breach" && <BreachTriagePage tenantId={selectedTenant} client={currentClient} />}
             {activeTab === "integration" && <SdkIntegrationPage tenantId={selectedTenant} client={currentClient} />}
+            {activeTab === "api-reference" && <ApiReferencePage tenantId={selectedTenant} client={currentClient} />}
           </div>
 
           <CommandPalette

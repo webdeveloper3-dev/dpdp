@@ -25,7 +25,8 @@ import {
   Settings,
   LogOut,
   ScrollText,
-  Workflow
+  Workflow,
+  Server
 } from "lucide-react";
 import Badge from "../components/ui/Badge";
 import { hasPagePermission } from "../utils/auth";
@@ -73,7 +74,8 @@ export const NAV_GROUPS = [
     items: [
       { id: "crypto", label: "Crypto Sandbox", icon: KeyRound, keywords: "aes encryption blind index" },
       { id: "breach", label: "72-Hr Breach Triage", icon: ShieldAlert, keywords: "incident dpbi section 8" },
-      { id: "integration", label: "SDK Integration", icon: Code2, keywords: "api middleware node express" }
+      { id: "integration", label: "SDK Integration", icon: Code2, keywords: "api middleware node express" },
+      { id: "api-reference", label: "API Reference", icon: Server, keywords: "api endpoints rest docs routes test" }
     ]
   }
 ];

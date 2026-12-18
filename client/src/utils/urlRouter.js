@@ -14,7 +14,8 @@ const TAB_TO_PATH = {
   "dsr": "/consent/dsr",
   "crypto": "/security/crypto",
   "breach": "/security/breach",
-  "integration": "/security/sdk"
+  "integration": "/security/sdk",
+  "api-reference": "/security/apis"
 };
 
 const DATA_SUB_TO_SLUG = { "02": "pii", "10": "vendors", "03": "applications", "04": "storage", lineage: "lineage" };
@@ -115,6 +116,8 @@ export function parseRouteFromLocation() {
     activeTab = "breach";
   } else if (pathname.startsWith("/security/sdk")) {
     activeTab = "integration";
+  } else if (pathname.startsWith("/security/apis")) {
+    activeTab = "api-reference";
   }
 
   return {

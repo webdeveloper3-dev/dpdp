@@ -125,7 +125,8 @@ export const PORTAL_MODULES = [
     pages: [
       { id: "crypto", label: "Crypto Sandbox", description: "AES-256-GCM encryption & blind-index hashing tester" },
       { id: "breach", label: "72-Hr Breach Triage", description: "Incident reporting & DPBI notification triage" },
-      { id: "integration", label: "SDK Integration", description: "API endpoints, middleware & SDK integration guide" }
+      { id: "integration", label: "SDK Integration", description: "API endpoints, middleware & SDK integration guide" },
+      { id: "api-reference", label: "API Reference", description: "Complete REST API endpoint catalog & live GET tester" }
     ]
   },
   {
@@ -155,7 +156,7 @@ export function getDefaultPermissionsForRole(role) {
     if (role === "SUPER_ADMIN") {
       base = { view: true, create: true, edit: true, delete: true };
     } else if (role === "ENTITY_ADMIN") {
-      const restricted = page.id === "admin-users" || ["crypto", "breach", "integration"].includes(page.id);
+      const restricted = page.id === "admin-users" || ["crypto", "breach", "integration", "api-reference"].includes(page.id);
       base = restricted
         ? { view: false, create: false, edit: false, delete: false }
         : { view: true, create: true, edit: true, delete: true };
