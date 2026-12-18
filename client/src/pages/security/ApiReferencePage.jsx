@@ -254,7 +254,7 @@ export default function ApiReferencePage({ tenantId }) {
       {(() => {
         const origin = typeof window !== "undefined" ? window.location.origin : "";
         const embedUrl = `${origin}/embed/consent?tenant_id=${activeTenant}&lang=en`;
-        const iframeSnippet = `<iframe\n  src="${embedUrl}&principal_id=STU_102"\n  style="width:100%; height:780px; border:0; border-radius:12px;"\n></iframe>`;
+        const iframeSnippet = `<iframe\n  src="${embedUrl}&principal_id=STU_102"\n  style="width:100%; height:100vh; border:0;"\n></iframe>`;
         return (
           <div className="bg-surface border border-brand/35 rounded-xl p-4 shadow-soft space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -211,15 +211,15 @@ export default function EmbedConsentPage() {
   const optItems = partB.step3Declarations?.optional || [];
 
   return (
-    <div className="min-h-screen bg-slate-100 py-6 px-4 text-slate-900">
-      <div className="max-w-4xl mx-auto bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <div className="min-h-screen w-full bg-white text-slate-900">
+      <div className="w-full bg-white overflow-hidden">
         {/* Top Bar */}
-        <div className="bg-[#1B365D] text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[#1B365D] px-6 py-4 flex flex-wrap items-center justify-between gap-3" style={{ backgroundColor: "#1B365D", color: "#FFFFFF" }}>
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="w-5 h-5 text-teal-300" />
             <div>
-              <h1 className="text-sm sm:text-base font-bold">{notice?.title || "DPDP Notice and Consent"}</h1>
-              <p className="text-[11px] text-slate-200">
+              <h1 className="text-sm sm:text-base font-bold !text-white" style={{ color: "#FFFFFF" }}>{notice?.title || "DPDP Notice and Consent"}</h1>
+              <p className="text-[11px] !text-slate-200" style={{ color: "#E2E8F0" }}>
                 Version {notice?.version} • Effective {notice?.effectiveDate} • {notice?.serviceCycle}
               </p>
             </div>
@@ -229,17 +229,18 @@ export default function EmbedConsentPage() {
             <select
               value={lang}
               onChange={(e) => setLang(e.target.value)}
-              className="h-7 px-2 rounded bg-white/10 border border-white/20 text-xs text-white focus:outline-none"
+              style={{ color: "#FFFFFF", backgroundColor: "rgba(255,255,255,0.12)" }}
+              className="h-7 px-2 rounded border border-white/30 text-xs !text-white focus:outline-none"
             >
-              <option value="en" className="text-slate-900">English</option>
-              <option value="hi" className="text-slate-900">हिन्दी (Hindi)</option>
-              <option value="mr" className="text-slate-900">मराठी (Marathi)</option>
-              <option value="gu" className="text-slate-900">ગુજરાતી (Gujarati)</option>
+              <option value="en" style={{ color: "#0F172A", backgroundColor: "#FFFFFF" }}>English</option>
+              <option value="hi" style={{ color: "#0F172A", backgroundColor: "#FFFFFF" }}>हिन्दी (Hindi)</option>
+              <option value="mr" style={{ color: "#0F172A", backgroundColor: "#FFFFFF" }}>मराठी (Marathi)</option>
+              <option value="gu" style={{ color: "#0F172A", backgroundColor: "#FFFFFF" }}>ગુજરાતી (Gujarati)</option>
             </select>
           </div>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-5 sm:p-8 max-w-6xl mx-auto space-y-6">
           {error && (
             <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700">
               {error}
@@ -276,11 +277,11 @@ export default function EmbedConsentPage() {
                   <div className="overflow-x-auto border border-slate-200 rounded">
                     <table className="w-full text-left border-collapse text-[11.5px]">
                       <thead>
-                        <tr className="bg-[#1B365D] text-white">
-                          <th className="py-2 px-2.5 font-semibold">Category</th>
-                          <th className="py-2 px-2.5 font-semibold">Personal data collected</th>
-                          <th className="py-2 px-2.5 font-semibold">Purpose</th>
-                          <th className="py-2 px-2.5 font-semibold">Required / Optional</th>
+                        <tr style={{ backgroundColor: "#1B365D", color: "#FFFFFF" }}>
+                          <th className="py-2 px-2.5 font-semibold !text-white" style={{ color: "#FFFFFF", backgroundColor: "#1B365D" }}>Category</th>
+                          <th className="py-2 px-2.5 font-semibold !text-white" style={{ color: "#FFFFFF", backgroundColor: "#1B365D" }}>Personal data collected</th>
+                          <th className="py-2 px-2.5 font-semibold !text-white" style={{ color: "#FFFFFF", backgroundColor: "#1B365D" }}>Purpose</th>
+                          <th className="py-2 px-2.5 font-semibold !text-white" style={{ color: "#FFFFFF", backgroundColor: "#1B365D" }}>Required / Optional</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200">
@@ -442,7 +443,8 @@ export default function EmbedConsentPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-5 py-2.5 rounded-lg bg-[#1B365D] hover:bg-[#142947] text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                style={{ backgroundColor: "#1B365D", color: "#FFFFFF" }}
+                className="px-5 py-2.5 rounded-lg bg-[#1B365D] hover:bg-[#142947] !text-white text-xs font-semibold transition-colors disabled:opacity-50"
               >
                 {submitting ? "Recording Consent..." : "Give consent and continue"}
               </button>
