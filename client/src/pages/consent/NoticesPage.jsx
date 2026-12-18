@@ -33,9 +33,14 @@ const LANGUAGES = [
   { code: "ur", name: "اردو (Urdu)" }
 ];
 
-export default function NoticesPage({ tenantId, client, currentUser }) {
+export default function NoticesPage({ tenantId, client, currentUser, subTab: controlledSubTab, setSubTab: onSubTabChange }) {
   const { addToast } = useToast();
-  const [activeSubTab, setActiveSubTab] = useState("report");
+  const [internalSubTab, setInternalSubTab] = useState("report");
+  const activeSubTab = controlledSubTab || internalSubTab;
+  const setActiveSubTab = (next) => {
+    setInternalSubTab(next);
+    onSubTabChange?.(next);
+  };
 
   // Multilingual Editor State
   const [lang, setLang] = useState("en");

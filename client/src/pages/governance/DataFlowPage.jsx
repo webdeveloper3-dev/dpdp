@@ -146,7 +146,7 @@ const FLOW_FILTERS = [
   { id: "rules", label: "4. Rules & Safeguards" }
 ];
 
-export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
+export default function DataFlowPage({ tenantId, currentUser, onNavigateTab, subTab: controlledSubTab, setSubTab: onSubTabChange }) {
   const [data, setData] = useState({
     ent: [],
     cmp: [],
@@ -172,7 +172,12 @@ export default function DataFlowPage({ tenantId, currentUser, onNavigateTab }) {
   const [entityFilter, setEntityFilter] = useState("ALL");
   const [companyFilter, setCompanyFilter] = useState("ALL");
   const [flowFilter, setFlowFilter] = useState("all");
-  const [viewSection, setViewSection] = useState("all"); // all | graph | lifecycle
+  const [internalViewSection, setInternalViewSection] = useState("all"); // all | graph | lifecycle
+  const viewSection = controlledSubTab || internalViewSection;
+  const setViewSection = (next) => {
+    setInternalViewSection(next);
+    onSubTabChange?.(next);
+  };
   const [traceItemId, setTraceItemId] = useState("NONE");
   const [lineageHops, setLineageHops] = useState([]);
   const [pulseEnabled, setPulseEnabled] = useState(true);

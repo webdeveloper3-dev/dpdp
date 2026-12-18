@@ -16,9 +16,14 @@ const ACTION_BADGE = {
   DELETE: "danger"
 };
 
-export default function ActivityLogsPage({ currentUser, onForceLogout }) {
+export default function ActivityLogsPage({ currentUser, onForceLogout, subTab: controlledSubTab, setSubTab: onSubTabChange }) {
   const { addToast } = useToast();
-  const [section, setSection] = useState("sessions");
+  const [internalSection, setInternalSection] = useState("sessions");
+  const section = controlledSubTab || internalSection;
+  const setSection = (next) => {
+    setInternalSection(next);
+    onSubTabChange?.(next);
+  };
   const [logs, setLogs] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [currentSessionId, setCurrentSessionId] = useState(null);

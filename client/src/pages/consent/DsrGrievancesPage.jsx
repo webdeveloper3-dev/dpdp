@@ -11,10 +11,15 @@ import EmptyState from "../../components/ui/EmptyState";
 import PageHeader from "../../components/ui/PageHeader";
 import { Plus, Scale, Download, Trash2, CheckCircle2, MessageSquareWarning, Search } from "lucide-react";
 
-export default function DsrTab({ tenantId }) {
+export default function DsrTab({ tenantId, subTab: controlledSubTab, setSubTab: onSubTabChange }) {
   const { addToast } = useToast();
   const confirmAction = useConfirm();
-  const [activeSubTab, setActiveSubTab] = useState("dsr"); // dsr | grievances
+  const [internalSubTab, setInternalSubTab] = useState("dsr"); // dsr | grievances
+  const activeSubTab = controlledSubTab || internalSubTab;
+  const setActiveSubTab = (next) => {
+    setInternalSubTab(next);
+    onSubTabChange?.(next);
+  };
   const [requests, setRequests] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [search, setSearch] = useState("");

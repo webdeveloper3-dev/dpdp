@@ -83,6 +83,10 @@ export default function App() {
   const [colSubTab, setColSubTab] = useState(initialRoute.colSubTab);
   const [rulesSubTab, setRulesSubTab] = useState(initialRoute.rulesSubTab);
   const [privacySubTab, setPrivacySubTab] = useState(initialRoute.privacySubTab);
+  const [noticesSubTab, setNoticesSubTab] = useState(initialRoute.noticesSubTab);
+  const [dsrSubTab, setDsrSubTab] = useState(initialRoute.dsrSubTab);
+  const [logsSubTab, setLogsSubTab] = useState(initialRoute.logsSubTab);
+  const [flowSubTab, setFlowSubTab] = useState(initialRoute.flowSubTab);
   const [scopeEntity, setScopeEntity] = useState(initialRoute.scopeEntity);
   const [scopeCompany, setScopeCompany] = useState(initialRoute.scopeCompany);
   const [orgRouteState, setOrgRouteState] = useState({
@@ -216,6 +220,10 @@ export default function App() {
       colSubTab,
       rulesSubTab,
       privacySubTab,
+      noticesSubTab,
+      dsrSubTab,
+      logsSubTab,
+      flowSubTab,
       scopeEntity,
       scopeCompany,
       ...orgRouteState
@@ -224,7 +232,7 @@ export default function App() {
     if (currentUrl !== nextUrl) {
       window.history.pushState(null, "", nextUrl);
     }
-  }, [activeTab, dataSubTab, colSubTab, rulesSubTab, privacySubTab, scopeEntity, scopeCompany, orgRouteState]);
+  }, [activeTab, dataSubTab, colSubTab, rulesSubTab, privacySubTab, noticesSubTab, dsrSubTab, logsSubTab, flowSubTab, scopeEntity, scopeCompany, orgRouteState]);
 
   // Support browser Back/Forward navigation
   useEffect(() => {
@@ -235,6 +243,10 @@ export default function App() {
       setColSubTab(r.colSubTab);
       setRulesSubTab(r.rulesSubTab);
       setPrivacySubTab(r.privacySubTab);
+      setNoticesSubTab(r.noticesSubTab);
+      setDsrSubTab(r.dsrSubTab);
+      setLogsSubTab(r.logsSubTab);
+      setFlowSubTab(r.flowSubTab);
       setScopeEntity(r.scopeEntity);
       setScopeCompany(r.scopeCompany);
       setOrgRouteState({
@@ -330,6 +342,8 @@ export default function App() {
             {activeTab === "activity-logs" && hasPagePermission(authUser, "activity-logs", "view") && (
               <ActivityLogsPage
                 currentUser={authUser}
+                subTab={logsSubTab}
+                setSubTab={setLogsSubTab}
                 onForceLogout={() => {
                   clearAuthSession();
                   setAuthUser(null);
@@ -341,6 +355,8 @@ export default function App() {
               <DataFlowPage
                 tenantId={selectedTenant}
                 currentUser={authUser}
+                subTab={flowSubTab}
+                setSubTab={setFlowSubTab}
                 onNavigateTab={(tab) => setActiveTab(tab)}
               />
             )}
@@ -421,7 +437,13 @@ export default function App() {
             )}
 
             {activeTab === "notices" && (
-              <NoticesPage tenantId={selectedTenant} client={currentClient} currentUser={authUser} />
+              <NoticesPage
+                tenantId={selectedTenant}
+                client={currentClient}
+                currentUser={authUser}
+                subTab={noticesSubTab}
+                setSubTab={setNoticesSubTab}
+              />
             )}
             {activeTab === "consent" && <ConsentSimulatorPage tenantId={selectedTenant} client={currentClient} />}
             {activeTab === "privacy" && (
@@ -432,7 +454,14 @@ export default function App() {
                 setSubTab={setPrivacySubTab}
               />
             )}
-            {activeTab === "dsr" && <DsrGrievancesPage tenantId={selectedTenant} client={currentClient} />}
+            {activeTab === "dsr" && (
+              <DsrGrievancesPage
+                tenantId={selectedTenant}
+                client={currentClient}
+                subTab={dsrSubTab}
+                setSubTab={setDsrSubTab}
+              />
+            )}
             {activeTab === "crypto" && <CryptoSandboxPage tenantId={selectedTenant} client={currentClient} />}
             {activeTab === "breach" && <BreachTriagePage tenantId={selectedTenant} client={currentClient} />}
             {activeTab === "integration" && <SdkIntegrationPage tenantId={selectedTenant} client={currentClient} />}

@@ -55,12 +55,18 @@ export function parseRouteFromLocation() {
   let colSubTab = "05";
   let rulesSubTab = "08";
   let privacySubTab = "all";
+  let noticesSubTab = "report";
+  let dsrSubTab = "dsr";
+  let logsSubTab = "sessions";
+  let flowSubTab = "all";
   let parsedOrgLevel = orgLevel || "entity";
 
   if (pathname.startsWith("/admin/users")) {
     activeTab = "admin-users";
   } else if (pathname.startsWith("/admin/logs")) {
     activeTab = "activity-logs";
+    const seg = pathname.split("/")[3];
+    if (["sessions", "activities"].includes(seg)) logsSubTab = seg;
   } else if (pathname.startsWith("/master")) {
     activeTab = "master-data";
   } else if (pathname.startsWith("/organization")) {
@@ -83,10 +89,14 @@ export function parseRouteFromLocation() {
     if (SLUG_TO_RULES_SUB[seg]) rulesSubTab = SLUG_TO_RULES_SUB[seg];
   } else if (pathname.startsWith("/data-flow")) {
     activeTab = "data-flow";
+    const seg = pathname.split("/")[2];
+    if (["all", "graph", "lifecycle"].includes(seg)) flowSubTab = seg;
   } else if (pathname.startsWith("/clients")) {
     activeTab = "clients";
   } else if (pathname.startsWith("/consent/notices")) {
     activeTab = "notices";
+    const seg = pathname.split("/")[3];
+    if (["report", "editor"].includes(seg)) noticesSubTab = seg;
   } else if (pathname.startsWith("/consent/simulator")) {
     activeTab = "consent";
   } else if (pathname.startsWith("/consent/privacy-center")) {
@@ -97,6 +107,8 @@ export function parseRouteFromLocation() {
     }
   } else if (pathname.startsWith("/consent/dsr")) {
     activeTab = "dsr";
+    const seg = pathname.split("/")[3];
+    if (["dsr", "grievances"].includes(seg)) dsrSubTab = seg;
   } else if (pathname.startsWith("/security/crypto")) {
     activeTab = "crypto";
   } else if (pathname.startsWith("/security/breach")) {
@@ -111,6 +123,10 @@ export function parseRouteFromLocation() {
     colSubTab,
     rulesSubTab,
     privacySubTab,
+    noticesSubTab,
+    dsrSubTab,
+    logsSubTab,
+    flowSubTab,
     scopeEntity,
     scopeCompany,
     orgLevel: parsedOrgLevel,
@@ -127,6 +143,10 @@ export function buildUrlFromState({
   colSubTab,
   rulesSubTab,
   privacySubTab,
+  noticesSubTab,
+  dsrSubTab,
+  logsSubTab,
+  flowSubTab,
   scopeEntity,
   scopeCompany,
   orgLevel,
@@ -158,8 +178,16 @@ export function buildUrlFromState({
     path = `/rules-safeguards/${RULES_SUB_TO_SLUG[rulesSubTab] || "retention"}`;
     if (scopeEntity && scopeEntity !== "ALL") params.set("ent", scopeEntity);
     if (scopeCompany && scopeCompany !== "ALL") params.set("cmp", scopeCompany);
+  } else if (activeTab === "data-flow") {
+    path = `/data-flow/${flowSubTab || "all"}`;
+  } else if (activeTab === "notices") {
+    path = `/consent/notices/${noticesSubTab || "report"}`;
   } else if (activeTab === "privacy") {
     path = `/consent/privacy-center/${privacySubTab || "all"}`;
+  } else if (activeTab === "dsr") {
+    path = `/consent/dsr/${dsrSubTab || "dsr"}`;
+  } else if (activeTab === "activity-logs") {
+    path = `/admin/logs/${logsSubTab || "sessions"}`;
   }
 
   const qs = params.toString();
