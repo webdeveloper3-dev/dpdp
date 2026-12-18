@@ -42,6 +42,8 @@ export default function PrivacyCenterTab({ tenantId, client }) {
   const [nomDrawerOpen, setNomDrawerOpen] = useState(false);
   const [editingNomId, setEditingNomId] = useState(null);
   const [nomForm, setNomForm] = useState({ principal: defaultUser, name: "", relation: "Parent / Guardian", phone: "" });
+  const [principalSearch, setPrincipalSearch] = useState("");
+  const [principalDropdownOpen, setPrincipalDropdownOpen] = useState(false);
 
   const loadAll = async (targetUser = user, selectNewId = null) => {
     try {
@@ -61,7 +63,7 @@ export default function PrivacyCenterTab({ tenantId, client }) {
       }
       if (resConsent.success) setStatus(resConsent);
       if (resNom.success) setNominees(resNom.items || []);
-    } catch (_) {}
+    } catch (_) { }
   };
 
   useEffect(() => {
@@ -344,36 +346,32 @@ export default function PrivacyCenterTab({ tenantId, client }) {
           <button
             type="button"
             onClick={() => setSubTab("all")}
-            className={`px-3 py-1.5 rounded-sm font-medium transition-colors ${
-              subTab === "all" ? "bg-surface text-ink-primary shadow-sm" : "text-ink-muted hover:text-ink-primary"
-            }`}
+            className={`px-3 py-1.5 rounded-sm font-medium transition-colors ${subTab === "all" ? "bg-surface text-ink-primary shadow-sm" : "text-ink-muted hover:text-ink-primary"
+              }`}
           >
             Unique Users ({versionsByPrincipal.size})
           </button>
           <button
             type="button"
             onClick={() => setSubTab("lookup")}
-            className={`px-3 py-1.5 rounded-sm font-medium transition-colors ${
-              subTab === "lookup" ? "bg-surface text-ink-primary shadow-sm" : "text-ink-muted hover:text-ink-primary"
-            }`}
+            className={`px-3 py-1.5 rounded-sm font-medium transition-colors ${subTab === "lookup" ? "bg-surface text-ink-primary shadow-sm" : "text-ink-muted hover:text-ink-primary"
+              }`}
           >
             Lookup Single User
           </button>
           <button
             type="button"
             onClick={() => setSubTab("nominees")}
-            className={`px-3 py-1.5 rounded-sm font-medium transition-colors ${
-              subTab === "nominees" ? "bg-surface text-ink-primary shadow-sm" : "text-ink-muted hover:text-ink-primary"
-            }`}
+            className={`px-3 py-1.5 rounded-sm font-medium transition-colors ${subTab === "nominees" ? "bg-surface text-ink-primary shadow-sm" : "text-ink-muted hover:text-ink-primary"
+              }`}
           >
             Nominees &amp; Guardians ({nominees.length})
           </button>
           <button
             type="button"
             onClick={() => setSubTab("verify")}
-            className={`px-3 py-1.5 rounded-sm font-medium transition-colors ${
-              subTab === "verify" ? "bg-surface text-ink-primary shadow-sm" : "text-ink-muted hover:text-ink-primary"
-            }`}
+            className={`px-3 py-1.5 rounded-sm font-medium transition-colors ${subTab === "verify" ? "bg-surface text-ink-primary shadow-sm" : "text-ink-muted hover:text-ink-primary"
+              }`}
           >
             Verify Receipt (SHA-256)
           </button>
@@ -687,11 +685,10 @@ export default function PrivacyCenterTab({ tenantId, client }) {
                         key={ver.consentId}
                         type="button"
                         onClick={() => setViewRecord(ver)}
-                        className={`px-2.5 py-1 rounded-sm text-[11px] font-medium border transition-colors ${
-                          active
-                            ? "bg-brand text-white border-brand"
-                            : "bg-surface text-ink-primary border-hairline hover:border-brand/60"
-                        }`}
+                        className={`px-2.5 py-1 rounded-sm text-[11px] font-medium border transition-colors ${active
+                          ? "bg-brand text-white border-brand"
+                          : "bg-surface text-ink-primary border-hairline hover:border-brand/60"
+                          }`}
                       >
                         #{ver.consentId} {idx === 0 ? "(Latest)" : ""} • {ver.status}
                       </button>
@@ -822,29 +819,64 @@ export default function PrivacyCenterTab({ tenantId, client }) {
               }
             });
             const userOptions = Array.from(seen.entries());
-            const isKnown = userOptions.some(([id]) => id === nomForm.principal);
+            const q = principalSearch.trim().toLowerCase();
+            const filteredOptions = userOptions.filter(
+              ([id, lbl]) => !q || id.toLowerCase().includes(q) || lbl.toLowerCase().includes(q)
+            );
+            const selectedLabel = seen.get(nomForm.principal) || nomForm.principal || "";
             return (
-              <div className="space-y-2">
-                <Select
-                  label="User / Data Principal ID *"
-                  value={isKnown ? nomForm.principal : "__CUSTOM__"}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    setNomForm({ ...nomForm, principal: v === "__CUSTOM__" ? "" : v });
-                  }}
-                >
-                  {userOptions.map(([id, lbl]) => (
-                    <option key={id} value={id}>{lbl}</option>
-                  ))}
-                  <option value="__CUSTOM__">+ Enter Custom User / Principal ID...</option>
-                </Select>
-                {!isKnown && (
-                  <Input
+              <div className="space-y-1.5 relative">
+                <label className="block text-[12px] font-medium text-ink-secondary">
+                  User / Data Principal ID *
+                </label>
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
                     required
-                    value={nomForm.principal}
-                    onChange={(e) => setNomForm({ ...nomForm, principal: e.target.value })}
-                    placeholder="Type User / Student ID (e.g. STU_102)"
+                    value={principalDropdownOpen ? principalSearch : selectedLabel}
+                    onFocus={() => {
+                      setPrincipalSearch("");
+                      setPrincipalDropdownOpen(true);
+                    }}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPrincipalSearch(val);
+                      setNomForm({ ...nomForm, principal: val });
+                      setPrincipalDropdownOpen(true);
+                    }}
+                    onBlur={() => setTimeout(() => setPrincipalDropdownOpen(false), 160)}
+                    placeholder="Search or select User ID (e.g. STU_101, USER_9605)..."
+                    className="w-full h-9 pl-8 pr-3 rounded-sm bg-surface border border-hairline text-[13px] text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand"
                   />
+                </div>
+                {principalDropdownOpen && (
+                  <div className="absolute left-0 right-0 z-30 mt-1 max-h-48 overflow-y-auto rounded-sm bg-surface border border-hairline shadow-elevated divide-y divide-hairline">
+                    {filteredOptions.length === 0 ? (
+                      <div className="px-3 py-2 text-[12px] text-ink-muted">
+                        No matching user — typing &quot;{principalSearch || "..."}&quot; will use it as custom ID.
+                      </div>
+                    ) : (
+                      filteredOptions.map(([id, lbl]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            setNomForm({ ...nomForm, principal: id });
+                            setPrincipalSearch("");
+                            setPrincipalDropdownOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 text-[12.5px] hover:bg-hover transition-colors flex items-center justify-between gap-2 ${
+                            nomForm.principal === id ? "bg-brand/10 text-brand font-medium" : "text-ink-primary"
+                          }`}
+                        >
+                          <span className="truncate">{lbl}</span>
+                          {nomForm.principal === id && <span className="text-[10.5px] font-mono">Selected</span>}
+                        </button>
+                      ))
+                    )}
+                  </div>
                 )}
               </div>
             );
